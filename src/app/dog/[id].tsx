@@ -10,11 +10,11 @@ import {
 } from "react-native";
 import { useDogs } from "../../context/DogsContext";
 import {
-  createId,
   getLocalDateInputValue,
   parseEncounterDate,
 } from "../../utils/dogForm";
-import type { Encounter } from "../types/dog";
+import type { Encounter } from "../../types/dog";
+import type { NewEncounter } from "../../lib/api";
 
 export default function DogDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,6 +26,7 @@ export default function DogDetailsScreen() {
   const [location, setLocation] = useState("");
   const [encounterNotes, setEncounterNotes] = useState("");
   const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
 
   if (!dog) {
     return (
@@ -39,15 +40,18 @@ export default function DogDetailsScreen() {
     (first, second) => Date.parse(second.date) - Date.parse(first.date),
   );
 
-  const handleAddEncounter = () => {
+  const handleAddEncounter = async () => {
+    if (saving) {
+      return;
+    }
+
     const parsedDate = parseEncounterDate(encounterDate);
     if (!parsedDate) {
       setError("Enter a valid encounter date as YYYY-MM-DD.");
       return;
     }
 
-    const encounter: Encounter = {
-      _id: createId("encounter"),
+    const encounter: NewEncounter = {
       date: parsedDate,
     };
     const trimmedLocation = location.trim();
@@ -59,11 +63,23 @@ export default function DogDetailsScreen() {
       encounter.notes = trimmedNotes;
     }
 
-    addEncounter(dog._id, encounter);
-    setEncounterDate(getLocalDateInputValue(new Date()));
-    setLocation("");
-    setEncounterNotes("");
     setError(undefined);
+    setSaving(true);
+    try {
+      await addEncounter(dog._id, encounter);
+      setEncounterDate(getLocalDateInputValue(new Date()));
+      setLocation("");
+      setEncounterNotes("");
+      setError(undefined);
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Unable to add encounter.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -123,13 +139,18 @@ export default function DogDetailsScreen() {
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ busy: saving, disabled: saving }}
+              disabled={saving}
               onPress={handleAddEncounter}
               style={({ pressed }) => [
                 styles.addButton,
-                pressed && styles.addButtonPressed,
+                pressed && !saving && styles.addButtonPressed,
+                saving && styles.addButtonDisabled,
               ]}
             >
-              <Text style={styles.addButtonText}>Save encounter</Text>
+              <Text style={styles.addButtonText}>
+                {saving ? "Saving..." : "Save encounter"}
+              </Text>
             </Pressable>
           </View>
           <Text style={styles.sectionTitle}>
@@ -254,6 +275,9 @@ const styles = StyleSheet.create({
   },
   addButtonPressed: {
     backgroundColor: "#1d4ed8",
+  },
+  addButtonDisabled: {
+    opacity: 0.6,
   },
   addButtonText: {
     color: "#ffffff",

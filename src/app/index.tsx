@@ -1,7 +1,14 @@
 import { Link } from "expo-router";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useDogs } from "../context/DogsContext";
-import type { Dog, Encounter } from "./types/dog";
+import type { Dog, Encounter } from "../types/dog";
 
 function getMostRecentEncounterDate(dog: Dog) {
   const mostRecentEncounter = dog.encounters.reduce<Encounter | undefined>(
@@ -18,7 +25,7 @@ function getMostRecentEncounterDate(dog: Dog) {
 }
 
 export default function Index() {
-  const { dogs } = useDogs();
+  const { dogs, loading, error } = useDogs();
 
   return (
     <FlatList
@@ -26,16 +33,29 @@ export default function Index() {
       keyExtractor={(dog) => dog._id}
       contentContainerStyle={styles.listContent}
       ListHeaderComponent={
-        <View style={styles.header}>
-          <Text style={styles.title}>Dogs</Text>
-          <Link href="/dog/new" asChild>
-            <Pressable style={styles.addButton} accessibilityRole="button">
-              <Text style={styles.addButtonText}>Add dog</Text>
-            </Pressable>
-          </Link>
+        <View>
+          <View style={styles.header}>
+            <Text style={styles.title}>Dogs</Text>
+            <Link href="/dog/new" asChild>
+              <Pressable style={styles.addButton} accessibilityRole="button">
+                <Text style={styles.addButtonText}>Add dog</Text>
+              </Pressable>
+            </Link>
+          </View>
+          {loading ? (
+            <View style={styles.loadingState}>
+              <ActivityIndicator size="small" color="#2563eb" />
+              <Text style={styles.loadingText}>Loading dogs...</Text>
+            </View>
+          ) : null}
+          {error ? <Text style={styles.errorMessage}>{error}</Text> : null}
         </View>
       }
-      ListEmptyComponent={<Text style={styles.emptyMessage}>No dogs yet.</Text>}
+      ListEmptyComponent={
+        loading || error ? undefined : (
+          <Text style={styles.emptyMessage}>No dogs yet.</Text>
+        )
+      }
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       renderItem={({ item }) => (
         <Link
@@ -81,6 +101,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 20,
+  },
+  loadingState: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  loadingText: {
+    marginLeft: 10,
+    color: "#475569",
+    fontSize: 14,
+  },
+  errorMessage: {
+    marginBottom: 16,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: "#fee2e2",
+    color: "#b91c1c",
+    fontSize: 14,
   },
   title: {
     color: "#0f172a",
