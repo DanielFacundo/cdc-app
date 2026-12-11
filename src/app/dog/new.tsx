@@ -10,11 +10,10 @@ import {
 } from "react-native";
 import { useDogs } from "../../context/DogsContext";
 import {
-  createId,
   getLocalDateInputValue,
   parseEncounterDate,
 } from "../../utils/dogForm";
-import type { Dog, Encounter } from "../types/dog";
+import type { CreateDogInput, NewEncounter } from "../../lib/api";
 
 export default function NewDogScreen() {
   const { addDog } = useDogs();
@@ -27,8 +26,13 @@ export default function NewDogScreen() {
   const [location, setLocation] = useState("");
   const [encounterNotes, setEncounterNotes] = useState("");
   const [error, setError] = useState<string>();
+  const [saving, setSaving] = useState(false);
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (saving) {
+      return;
+    }
+
     const trimmedName = name.trim();
     const parsedDate = parseEncounterDate(encounterDate);
 
@@ -42,9 +46,7 @@ export default function NewDogScreen() {
       return;
     }
 
-    const createdAt = new Date().toISOString();
-    const encounter: Encounter = {
-      _id: createId("encounter"),
+    const encounter: NewEncounter = {
       date: parsedDate,
     };
     const trimmedLocation = location.trim();
@@ -56,12 +58,9 @@ export default function NewDogScreen() {
       encounter.notes = trimmedEncounterNotes;
     }
 
-    const dog: Dog = {
-      _id: createId("dog"),
+    const dog: CreateDogInput = {
       name: trimmedName,
       encounters: [encounter],
-      createdAt,
-      updatedAt: createdAt,
     };
     const trimmedBreed = breed.trim();
     const trimmedNotes = notes.trim();
@@ -72,8 +71,18 @@ export default function NewDogScreen() {
       dog.notes = trimmedNotes;
     }
 
-    addDog(dog);
-    router.back();
+    setError(undefined);
+    setSaving(true);
+    try {
+      await addDog(dog);
+      router.back();
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error ? saveError.message : "Unable to save dog.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -170,13 +179,18 @@ export default function NewDogScreen() {
 
       <Pressable
         accessibilityRole="button"
+        accessibilityState={{ busy: saving, disabled: saving }}
+        disabled={saving}
         onPress={handleSave}
         style={({ pressed }) => [
           styles.saveButton,
-          pressed && styles.saveButtonPressed,
+          pressed && !saving && styles.saveButtonPressed,
+          saving && styles.saveButtonDisabled,
         ]}
       >
-        <Text style={styles.saveButtonText}>Save dog</Text>
+        <Text style={styles.saveButtonText}>
+          {saving ? "Saving..." : "Save dog"}
+        </Text>
       </Pressable>
     </ScrollView>
   );
@@ -242,6 +256,9 @@ const styles = StyleSheet.create({
   },
   saveButtonPressed: {
     backgroundColor: "#1d4ed8",
+  },
+  saveButtonDisabled: {
+    opacity: 0.6,
   },
   saveButtonText: {
     color: "#ffffff",

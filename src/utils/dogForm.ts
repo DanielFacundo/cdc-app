@@ -28,7 +28,3 @@ export function parseEncounterDate(value: string) {
 
   return date.toISOString();
 }
-
-export function createId(prefix: string) {
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
