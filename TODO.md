@@ -1,0 +1,1 @@
+- [ ] `src/app/types/` and `src/app/data/`: Expo Router treats non-route TypeScript modules as route files (found while: displaying dogs in a FlatList)
