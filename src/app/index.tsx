@@ -35,7 +35,7 @@ export default function Index() {
       ListHeaderComponent={
         <View>
           <View style={styles.header}>
-            <Text style={styles.title}>Dogs</Text>
+            <Text className="text-red-500 text-2xl">Dogs</Text>
             <Link href="/dog/new" asChild>
               <Pressable style={styles.addButton} accessibilityRole="button">
                 <Text style={styles.addButtonText}>Add dog</Text>
