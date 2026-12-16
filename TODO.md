@@ -1,0 +1,1 @@
+- [ ] Dependency audit: review the three moderate npm audit findings reported during package installation (found while: setting up NativeWind v4)
