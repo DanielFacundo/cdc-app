@@ -1,13 +1,17 @@
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/text";
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../../context/DogsContext";
 import {
   getLocalDateInputValue,
@@ -86,183 +90,134 @@ export default function NewDogScreen() {
   };
 
   return (
-    <ScrollView
-      style={styles.scrollView}
-      contentContainerStyle={styles.container}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Text style={styles.title}>New dog</Text>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Name</Text>
-        <TextInput
-          accessibilityLabel="Dog name"
-          autoCapitalize="words"
-          onChangeText={setName}
-          placeholder="e.g. Bailey"
-          returnKeyType="next"
-          style={styles.input}
-          value={name}
-        />
-      </View>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Breed</Text>
-        <TextInput
-          accessibilityLabel="Breed"
-          autoCapitalize="words"
-          onChangeText={setBreed}
-          placeholder="e.g. Labrador Retriever"
-          returnKeyType="next"
-          style={styles.input}
-          value={breed}
-        />
-      </View>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Notes</Text>
-        <TextInput
-          accessibilityLabel="Dog notes"
-          multiline
-          onChangeText={setNotes}
-          placeholder="Anything to remember about this dog"
-          style={[styles.input, styles.multilineInput]}
-          textAlignVertical="top"
-          value={notes}
-        />
-      </View>
-
-      <Text style={styles.sectionTitle}>First encounter</Text>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Date</Text>
-        <TextInput
-          accessibilityLabel="Encounter date"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="numbers-and-punctuation"
-          onChangeText={setEncounterDate}
-          placeholder="YYYY-MM-DD"
-          returnKeyType="next"
-          style={styles.input}
-          value={encounterDate}
-        />
-      </View>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Location</Text>
-        <TextInput
-          accessibilityLabel="Encounter location"
-          autoCapitalize="words"
-          onChangeText={setLocation}
-          placeholder="Where did you meet?"
-          returnKeyType="next"
-          style={styles.input}
-          value={location}
-        />
-      </View>
-
-      <View style={styles.field}>
-        <Text style={styles.label}>Encounter notes</Text>
-        <TextInput
-          accessibilityLabel="Encounter notes"
-          multiline
-          onChangeText={setEncounterNotes}
-          placeholder="Add a few details"
-          style={[styles.input, styles.multilineInput]}
-          textAlignVertical="top"
-          value={encounterNotes}
-        />
-      </View>
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ busy: saving, disabled: saving }}
-        disabled={saving}
-        onPress={handleSave}
-        style={({ pressed }) => [
-          styles.saveButton,
-          pressed && !saving && styles.saveButtonPressed,
-          saving && styles.saveButtonDisabled,
-        ]}
+    <SafeAreaView className="flex-1 bg-background">
+      <ScrollView
+        className="flex-1 bg-background"
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.saveButtonText}>
-          {saving ? "Saving..." : "Save dog"}
-        </Text>
-      </Pressable>
-    </ScrollView>
+        <View className="gap-1">
+          <Text variant="h3">New dog</Text>
+          <Text variant="muted">
+            Add a friend and record your first encounter.
+          </Text>
+        </View>
+
+        <Card className="gap-5 rounded-3xl border-border bg-card p-5 shadow-none">
+          <CardHeader className="gap-1 px-0">
+            <CardTitle className="text-xl">Dog details</CardTitle>
+            <CardDescription>Name your new friend.</CardDescription>
+          </CardHeader>
+          <CardContent className="gap-4 px-0">
+            <View className="gap-2">
+              <Text className="text-sm font-medium text-foreground">Name</Text>
+              <Input
+                accessibilityLabel="Dog name"
+                autoCapitalize="words"
+                onChangeText={setName}
+                placeholder="e.g. Bailey"
+                returnKeyType="next"
+                className="h-12 rounded-xl"
+                value={name}
+              />
+            </View>
+
+            <View className="gap-2">
+              <Text className="text-sm font-medium text-foreground">Breed</Text>
+              <Input
+                accessibilityLabel="Breed"
+                autoCapitalize="words"
+                onChangeText={setBreed}
+                placeholder="e.g. Labrador Retriever"
+                returnKeyType="next"
+                className="h-12 rounded-xl"
+                value={breed}
+              />
+            </View>
+
+            <View className="gap-2">
+              <Text className="text-sm font-medium text-foreground">Notes</Text>
+              <Input
+                accessibilityLabel="Dog notes"
+                multiline
+                onChangeText={setNotes}
+                placeholder="Anything to remember about this dog"
+                className="h-28 items-start rounded-xl py-3"
+                textAlignVertical="top"
+                value={notes}
+              />
+            </View>
+          </CardContent>
+        </Card>
+
+        <Card className="gap-5 rounded-3xl border-border bg-card p-5 shadow-none">
+          <CardHeader className="gap-1 px-0">
+            <CardTitle className="text-xl">First encounter</CardTitle>
+            <CardDescription>Capture when and where you met.</CardDescription>
+          </CardHeader>
+          <CardContent className="gap-4 px-0">
+            <View className="gap-2">
+              <Text className="text-sm font-medium text-foreground">Date</Text>
+              <Input
+                accessibilityLabel="Encounter date"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="numbers-and-punctuation"
+                onChangeText={setEncounterDate}
+                placeholder="YYYY-MM-DD"
+                returnKeyType="next"
+                className="h-12 rounded-xl"
+                value={encounterDate}
+              />
+            </View>
+
+            <View className="gap-2">
+              <Text className="text-sm font-medium text-foreground">
+                Location
+              </Text>
+              <Input
+                accessibilityLabel="Encounter location"
+                autoCapitalize="words"
+                onChangeText={setLocation}
+                placeholder="Where did you meet?"
+                returnKeyType="next"
+                className="h-12 rounded-xl"
+                value={location}
+              />
+            </View>
+
+            <View className="gap-2">
+              <Text className="text-sm font-medium text-foreground">
+                Encounter notes
+              </Text>
+              <Input
+                accessibilityLabel="Encounter notes"
+                multiline
+                onChangeText={setEncounterNotes}
+                placeholder="Add a few details"
+                className="h-28 items-start rounded-xl py-3"
+                textAlignVertical="top"
+                value={encounterNotes}
+              />
+            </View>
+          </CardContent>
+        </Card>
+
+        {error ? (
+          <Card className="rounded-2xl border-0 bg-destructive/10 p-4 shadow-none">
+            <Text className="text-sm text-destructive">{error}</Text>
+          </Card>
+        ) : null}
+
+        <Button
+          accessibilityState={{ busy: saving, disabled: saving }}
+          disabled={saving}
+          onPress={handleSave}
+          className="h-12 rounded-xl"
+        >
+          <Text>{saving ? "Saving..." : "Save dog"}</Text>
+        </Button>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
-    backgroundColor: "#f8fafc",
-  },
-  container: {
-    padding: 24,
-    paddingBottom: 40,
-  },
-  title: {
-    marginBottom: 24,
-    color: "#0f172a",
-    fontSize: 28,
-    fontWeight: "700",
-  },
-  sectionTitle: {
-    marginTop: 8,
-    marginBottom: 16,
-    color: "#0f172a",
-    fontSize: 20,
-    fontWeight: "600",
-  },
-  field: {
-    marginBottom: 16,
-  },
-  label: {
-    marginBottom: 7,
-    color: "#334155",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  input: {
-    minHeight: 48,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    borderRadius: 10,
-    backgroundColor: "#ffffff",
-    color: "#0f172a",
-    fontSize: 16,
-  },
-  multilineInput: {
-    minHeight: 96,
-  },
-  error: {
-    marginBottom: 12,
-    color: "#b91c1c",
-    fontSize: 14,
-  },
-  saveButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 50,
-    marginTop: 4,
-    borderRadius: 10,
-    backgroundColor: "#2563eb",
-  },
-  saveButtonPressed: {
-    backgroundColor: "#1d4ed8",
-  },
-  saveButtonDisabled: {
-    opacity: 0.6,
-  },
-  saveButtonText: {
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-});
