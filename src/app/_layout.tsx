@@ -15,7 +15,11 @@ export default function RootLayout() {
     >
       <DogsProvider>
         <>
-          <Stack />
+          <Stack>
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="dog/new" options={{ headerShown: false }} />
+            <Stack.Screen name="dog/[id]" options={{ headerShown: false }} />
+          </Stack>
           <PortalHost />
         </>
       </DogsProvider>

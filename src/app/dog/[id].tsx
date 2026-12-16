@@ -1,20 +1,24 @@
-import { useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/text";
+import { Link, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { FlatList, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../../context/DogsContext";
+import type { NewEncounter } from "../../lib/api";
+import type { Encounter } from "../../types/dog";
 import {
   getLocalDateInputValue,
   parseEncounterDate,
 } from "../../utils/dogForm";
-import type { Encounter } from "../../types/dog";
-import type { NewEncounter } from "../../lib/api";
 
 export default function DogDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,9 +34,9 @@ export default function DogDetailsScreen() {
 
   if (!dog) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.details}>Dog not found.</Text>
-      </View>
+      <SafeAreaView className="flex-1 bg-background p-6">
+        <Text variant="muted">Dog not found.</Text>
+      </SafeAreaView>
     );
   }
 
@@ -83,235 +87,124 @@ export default function DogDetailsScreen() {
   };
 
   return (
-    <FlatList<Encounter>
-      style={styles.list}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      data={encounters}
-      keyExtractor={(encounter) => encounter._id}
-      ListHeaderComponent={
-        <View>
-          <View style={styles.dogDetails}>
-            <Text style={styles.title}>{dog.name}</Text>
-            <Text style={styles.details}>
-              {dog.breed ?? "Breed not specified"}
+    <SafeAreaView className="flex-1 bg-background">
+      <FlatList<Encounter>
+        className="flex-1"
+        contentContainerClassName="grow px-5 pb-8 pt-6"
+        keyboardShouldPersistTaps="handled"
+        data={encounters}
+        keyExtractor={(encounter) => encounter._id}
+        ListHeaderComponent={
+          <View className="gap-6 pb-6">
+            <Link href="/" asChild>
+              <Button variant="ghost" className="self-start px-2">
+                <Text>Back to dogs</Text>
+              </Button>
+            </Link>
+
+            <Card className="gap-3 rounded-3xl border-border bg-card p-5 shadow-none">
+              <CardTitle className="text-2xl">{dog.name}</CardTitle>
+              <CardDescription>
+                {dog.breed ?? "Breed not specified"}
+              </CardDescription>
+              {dog.notes ? (
+                <Text className="text-sm leading-6 text-muted-foreground">
+                  {dog.notes}
+                </Text>
+              ) : null}
+            </Card>
+
+            <Card className="gap-5 rounded-3xl border-border bg-card p-5 shadow-none">
+              <CardHeader className="gap-1 px-0">
+                <CardTitle className="text-xl">Add encounter</CardTitle>
+                <CardDescription>Record another time you met.</CardDescription>
+              </CardHeader>
+              <CardContent className="gap-4 px-0">
+                <View className="gap-2">
+                  <Text className="text-sm font-medium text-foreground">
+                    Date
+                  </Text>
+                  <Input
+                    accessibilityLabel="Encounter date"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="numbers-and-punctuation"
+                    onChangeText={setEncounterDate}
+                    placeholder="YYYY-MM-DD"
+                    className="h-12 rounded-xl"
+                    value={encounterDate}
+                  />
+                </View>
+
+                <View className="gap-2">
+                  <Text className="text-sm font-medium text-foreground">
+                    Location
+                  </Text>
+                  <Input
+                    accessibilityLabel="Encounter location"
+                    autoCapitalize="words"
+                    onChangeText={setLocation}
+                    placeholder="Where did you meet?"
+                    className="h-12 rounded-xl"
+                    value={location}
+                  />
+                </View>
+
+                <View className="gap-2">
+                  <Text className="text-sm font-medium text-foreground">
+                    Notes
+                  </Text>
+                  <Input
+                    accessibilityLabel="Encounter notes"
+                    multiline
+                    onChangeText={setEncounterNotes}
+                    placeholder="Add a few details"
+                    className="h-24 items-start rounded-xl py-3"
+                    textAlignVertical="top"
+                    value={encounterNotes}
+                  />
+                </View>
+              </CardContent>
+
+              {error ? (
+                <Text className="text-sm text-destructive">{error}</Text>
+              ) : null}
+
+              <Button
+                accessibilityState={{ busy: saving, disabled: saving }}
+                disabled={saving}
+                onPress={handleAddEncounter}
+                className="h-12 rounded-xl"
+              >
+                <Text>{saving ? "Saving..." : "Save encounter"}</Text>
+              </Button>
+            </Card>
+
+            <Text variant="h4">Encounters ({encounters.length})</Text>
+          </View>
+        }
+        ListEmptyComponent={
+          <Card className="rounded-2xl border-border bg-card p-5 shadow-none">
+            <Text variant="muted">No encounters yet.</Text>
+          </Card>
+        }
+        ItemSeparatorComponent={() => <View className="h-3" />}
+        renderItem={({ item }) => (
+          <Card className="gap-2 rounded-2xl border-border bg-card p-4 shadow-none">
+            <Text className="font-semibold">
+              {new Date(item.date).toLocaleString()}
             </Text>
-            {dog.notes ? <Text style={styles.notes}>{dog.notes}</Text> : null}
-          </View>
-          <View style={styles.addEncounterForm}>
-            <Text style={styles.formTitle}>Add encounter</Text>
-            <View style={styles.field}>
-              <Text style={styles.label}>Date</Text>
-              <TextInput
-                accessibilityLabel="Encounter date"
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="numbers-and-punctuation"
-                onChangeText={setEncounterDate}
-                placeholder="YYYY-MM-DD"
-                style={styles.input}
-                value={encounterDate}
-              />
-            </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>Location</Text>
-              <TextInput
-                accessibilityLabel="Encounter location"
-                autoCapitalize="words"
-                onChangeText={setLocation}
-                placeholder="Where did you meet?"
-                style={styles.input}
-                value={location}
-              />
-            </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>Notes</Text>
-              <TextInput
-                accessibilityLabel="Encounter notes"
-                multiline
-                onChangeText={setEncounterNotes}
-                placeholder="Add a few details"
-                style={[styles.input, styles.multilineInput]}
-                textAlignVertical="top"
-                value={encounterNotes}
-              />
-            </View>
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ busy: saving, disabled: saving }}
-              disabled={saving}
-              onPress={handleAddEncounter}
-              style={({ pressed }) => [
-                styles.addButton,
-                pressed && !saving && styles.addButtonPressed,
-                saving && styles.addButtonDisabled,
-              ]}
-            >
-              <Text style={styles.addButtonText}>
-                {saving ? "Saving..." : "Save encounter"}
+            <Text variant="muted">
+              {item.location ?? "Location not specified"}
+            </Text>
+            {item.notes ? (
+              <Text className="text-sm leading-5 text-muted-foreground">
+                {item.notes}
               </Text>
-            </Pressable>
-          </View>
-          <Text style={styles.sectionTitle}>
-            Encounters ({encounters.length})
-          </Text>
-        </View>
-      }
-      ListEmptyComponent={
-        <Text style={styles.emptyMessage}>No encounters yet.</Text>
-      }
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
-      renderItem={({ item }) => (
-        <View style={styles.encounter}>
-          <Text style={styles.encounterDate}>
-            {new Date(item.date).toLocaleString()}
-          </Text>
-          <Text style={styles.encounterLocation}>
-            {item.location ?? "Location not specified"}
-          </Text>
-          {item.notes ? (
-            <Text style={styles.encounterNotes}>{item.notes}</Text>
-          ) : null}
-        </View>
-      )}
-    />
+            ) : null}
+          </Card>
+        )}
+      />
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  list: {
-    flex: 1,
-    backgroundColor: "#f8fafc",
-  },
-  content: {
-    flexGrow: 1,
-    padding: 24,
-    paddingBottom: 32,
-  },
-  container: {
-    flex: 1,
-    padding: 24,
-    backgroundColor: "#f8fafc",
-  },
-  dogDetails: {
-    marginBottom: 20,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-    borderRadius: 12,
-    backgroundColor: "#ffffff",
-  },
-  addEncounterForm: {
-    marginBottom: 28,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-    borderRadius: 12,
-    backgroundColor: "#ffffff",
-  },
-  title: {
-    color: "#0f172a",
-    fontSize: 28,
-    fontWeight: "700",
-  },
-  details: {
-    marginTop: 8,
-    color: "#475569",
-    fontSize: 16,
-  },
-  notes: {
-    marginTop: 12,
-    color: "#334155",
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  sectionTitle: {
-    marginBottom: 12,
-    color: "#0f172a",
-    fontSize: 20,
-    fontWeight: "600",
-  },
-  formTitle: {
-    marginBottom: 14,
-    color: "#0f172a",
-    fontSize: 18,
-    fontWeight: "600",
-  },
-  field: {
-    marginBottom: 12,
-  },
-  label: {
-    marginBottom: 7,
-    color: "#334155",
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  input: {
-    minHeight: 46,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    borderRadius: 10,
-    backgroundColor: "#ffffff",
-    color: "#0f172a",
-    fontSize: 16,
-  },
-  multilineInput: {
-    minHeight: 88,
-  },
-  error: {
-    marginBottom: 12,
-    color: "#b91c1c",
-    fontSize: 14,
-  },
-  addButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: "#2563eb",
-  },
-  addButtonPressed: {
-    backgroundColor: "#1d4ed8",
-  },
-  addButtonDisabled: {
-    opacity: 0.6,
-  },
-  addButtonText: {
-    color: "#ffffff",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  encounter: {
-    padding: 16,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-    borderRadius: 12,
-    backgroundColor: "#ffffff",
-  },
-  encounterDate: {
-    color: "#0f172a",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  encounterLocation: {
-    marginTop: 6,
-    color: "#475569",
-    fontSize: 14,
-  },
-  encounterNotes: {
-    marginTop: 8,
-    color: "#64748b",
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  separator: {
-    height: 10,
-  },
-  emptyMessage: {
-    color: "#64748b",
-    fontSize: 15,
-  },
-});
