@@ -20,6 +20,12 @@ const encounterSchema = new Schema(
 
 const dogSchema = new Schema(
   {
+    owner: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
     name: {
       type: String,
       required: true,

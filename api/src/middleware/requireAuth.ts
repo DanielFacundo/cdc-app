@@ -1,5 +1,12 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import { verifyAccessToken } from "../auth/jwt";
+
+export function getUserId(request: Request): string {
+  if (!request.userId) {
+    throw new Error("requireAuth must run before this handler");
+  }
+  return request.userId;
+}
 
 export const requireAuth: RequestHandler = (request, response, next) => {
   const authorization = request.get("Authorization");

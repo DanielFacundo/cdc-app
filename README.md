@@ -85,6 +85,8 @@ cdc-app/
 
 Errors return a consistent shape: `400` for invalid input (with field-level `issues`), malformed JSON, or invalid IDs; `404` for missing dogs; `500` for anything unexpected.
 
+All `/dogs` routes require an `Authorization: Bearer <token>` header. Obtain a token from `POST /auth/google`; each signed-in user can only see and change their own dogs.
+
 ## Design decisions
 
 **Encounters are embedded in the dog document.** Encounters are always read together with their dog and don't grow without bound, so embedding avoids a second collection and a join-like lookup. Adding one uses `$push`, which appends without rewriting the dog.
