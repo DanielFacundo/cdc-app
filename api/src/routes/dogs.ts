@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
+import { getUserId, requireAuth } from "../middleware/requireAuth";
 import Dog from "../models/Dog";
 
 type DogParams = { id: string };
@@ -34,6 +35,8 @@ const updateDogSchema = z
 
 const router = Router();
 
+router.use(requireAuth);
+
 function isValidDogId(id: string, response: Response) {
   if (!mongoose.isObjectIdOrHexString(id)) {
     response.status(400).json({ error: "Invalid dog ID." });
@@ -42,17 +45,22 @@ function isValidDogId(id: string, response: Response) {
   return true;
 }
 
-router.get("/", async (_request, response) => {
-  const dogs = await Dog.find();
-  response.json(dogs);
-});
+router.get(
+  "/",
+  async (request: Request<RouteParams>, response) => {
+    const userId = getUserId(request);
+    const dogs = await Dog.find({ owner: userId });
+    response.json(dogs);
+  },
+);
 
 router.get("/:id", async (request: Request<DogParams>, response) => {
+  const userId = getUserId(request);
   if (!isValidDogId(request.params.id, response)) {
     return;
   }
 
-  const dog = await Dog.findById(request.params.id);
+  const dog = await Dog.findOne({ _id: request.params.id, owner: userId });
   if (!dog) {
     response.status(404).json({ error: "Dog not found." });
     return;
@@ -64,7 +72,7 @@ router.post(
   "/",
   async (request: Request<RouteParams, unknown, unknown>, response) => {
     const body = createDogSchema.parse(request.body);
-    const dog = await Dog.create(body);
+    const dog = await Dog.create({ ...body, owner: getUserId(request) });
     response.status(201).json(dog);
   },
 );
@@ -72,13 +80,14 @@ router.post(
 router.patch(
   "/:id",
   async (request: Request<DogParams, unknown, unknown>, response) => {
+    const userId = getUserId(request);
     if (!isValidDogId(request.params.id, response)) {
       return;
     }
 
     const updates = updateDogSchema.parse(request.body);
-    const dog = await Dog.findByIdAndUpdate(
-      request.params.id,
+    const dog = await Dog.findOneAndUpdate(
+      { _id: request.params.id, owner: userId },
       { $set: updates },
       { new: true, runValidators: true },
     );
@@ -90,29 +99,37 @@ router.patch(
   },
 );
 
-router.delete("/:id", async (request: Request<DogParams>, response) => {
-  if (!isValidDogId(request.params.id, response)) {
-    return;
-  }
+router.delete(
+  "/:id",
+  async (request: Request<DogParams>, response) => {
+    const userId = getUserId(request);
+    if (!isValidDogId(request.params.id, response)) {
+      return;
+    }
 
-  const dog = await Dog.findByIdAndDelete(request.params.id);
-  if (!dog) {
-    response.status(404).json({ error: "Dog not found." });
-    return;
-  }
-  response.status(204).end();
-});
+    const dog = await Dog.findOneAndDelete({
+      _id: request.params.id,
+      owner: userId,
+    });
+    if (!dog) {
+      response.status(404).json({ error: "Dog not found." });
+      return;
+    }
+    response.status(204).end();
+  },
+);
 
 router.post(
   "/:id/encounters",
   async (request: Request<DogParams, unknown, unknown>, response) => {
+    const userId = getUserId(request);
     if (!isValidDogId(request.params.id, response)) {
       return;
     }
 
     const encounter = encounterSchema.parse(request.body);
-    const dog = await Dog.findByIdAndUpdate(
-      request.params.id,
+    const dog = await Dog.findOneAndUpdate(
+      { _id: request.params.id, owner: userId },
       { $push: { encounters: encounter } },
       { new: true, runValidators: true },
     );
