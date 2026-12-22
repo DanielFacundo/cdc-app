@@ -1,3 +1,6 @@
 - [ ] Dependency audit: review the three moderate npm audit findings reported during package installation (found while: setting up NativeWind v4)
+- [ ] Dependency audit: review 2 moderate and 12 high npm audit findings reported during SecureStore installation (found while: implementing Phase 3 authentication)
 - [ ] api/src/routes/dogs.ts: replace deprecated Mongoose `new` options after confirming the supported replacement preserves response behavior (found while: implementing Phase 1 authentication)
-- [ ] src/lib/api.ts: send the signed-in user's bearer token with dog API requests (deferred to Phase 3; found while: implementing Phase 2 dog ownership)
+- [x] src/lib/api.ts: send the signed-in user's bearer token with dog API requests (completed while: implementing Phase 3 authentication)
+- [ ] .env: configure `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`; Expo currently reports `EXPO_PUBLIC_GOOGLE_CLIENT_IDS` instead (found while: implementing Phase 3 authentication)
+- [ ] app.json: configure the Original Google Sign-In iOS URL scheme before enabling iOS sign-in without Firebase (found while: implementing Phase 3 authentication)

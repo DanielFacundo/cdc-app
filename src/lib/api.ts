@@ -1,6 +1,13 @@
 import type { Dog, Encounter } from "../types/dog";
+import type { User } from "../types/user";
+import { getStoredToken } from "./authStorage";
 
 export type NewEncounter = Omit<Encounter, "_id">;
+
+export type GoogleSignInResponse = {
+  token: string;
+  user: User;
+};
 
 export type CreateDogInput = Omit<
   Dog,
@@ -14,10 +21,24 @@ export type UpdateDogInput = Partial<Pick<Dog, "name" | "breed" | "notes">> & {
 };
 
 const REQUEST_TIMEOUT_MS = 10_000;
+let unauthorizedHandler: (() => void) | undefined;
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler ?? undefined;
+}
 
 function getApiUrl() {
   const apiUrl = process.env.EXPO_PUBLIC_API_URL;
-  console.log("API URL:", apiUrl);
   if (!apiUrl) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured.");
   }
@@ -61,6 +82,7 @@ async function request(
   method = "GET",
   body?: unknown,
 ): Promise<Response> {
+  const token = await getStoredToken();
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -71,6 +93,7 @@ async function request(
       signal: controller.signal,
       headers: {
         Accept: "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -89,13 +112,23 @@ async function request(
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      unauthorizedHandler?.();
+    }
+
     let payload: unknown;
     try {
       payload = await response.json();
     } catch {
-      throw new Error(`Request failed with status ${response.status}.`);
+      throw new ApiError(
+        `Request failed with status ${response.status}.`,
+        response.status,
+      );
     }
-    throw new Error(getErrorMessage(payload, response.status));
+    throw new ApiError(
+      getErrorMessage(payload, response.status),
+      response.status,
+    );
   }
 
   return response;
@@ -112,6 +145,16 @@ async function requestJson<T>(
 
 export function getDogs() {
   return requestJson<Dog[]>("/dogs");
+}
+
+export function signInWithGoogle(idToken: string) {
+  return requestJson<GoogleSignInResponse>("/auth/google", "POST", {
+    idToken,
+  });
+}
+
+export function getCurrentUser() {
+  return requestJson<User>("/auth/me");
 }
 
 export function getDog(id: string) {
