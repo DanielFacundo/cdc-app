@@ -117,6 +117,15 @@ Create `api/.env`:
 ```
 MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/cdc
 PORT=3000
+GOOGLE_CLIENT_IDS=<comma-separated Google OAuth client IDs>
+JWT_SECRET=<random secret>
+JWT_EXPIRES_IN=7d
+```
+
+Generate a `JWT_SECRET` with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
 ```bash
