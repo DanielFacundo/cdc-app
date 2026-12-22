@@ -17,6 +17,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 function getApiUrl() {
   const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+  console.log("API URL:", apiUrl);
   if (!apiUrl) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured.");
   }

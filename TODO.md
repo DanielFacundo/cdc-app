@@ -1,1 +1,2 @@
 - [ ] Dependency audit: review the three moderate npm audit findings reported during package installation (found while: setting up NativeWind v4)
+- [ ] api/src/routes/dogs.ts: replace deprecated Mongoose `new` options after confirming the supported replacement preserves response behavior (found while: implementing Phase 1 authentication)

@@ -1,3 +1,6 @@
+process.env.JWT_SECRET = "test-jwt-secret";
+process.env.GOOGLE_CLIENT_IDS = "test-client-id";
+
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach } from "vitest";
