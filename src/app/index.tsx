@@ -14,6 +14,7 @@ import {
 import { useColorScheme } from "nativewind";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../context/DogsContext";
+import { useAuth } from "../context/AuthContext";
 import type { Dog, Encounter } from "../types/dog";
 
 const QUICK_PICK_COUNT = 3;
@@ -54,6 +55,7 @@ function getMostRecentEncounterDate(dog: Dog) {
 
 export default function Index() {
   const { dogs, loading, error } = useDogs();
+  const { signOut } = useAuth();
   const { colorScheme } = useColorScheme();
   const quickDogs = useMemo(
     () => getRandomDogs(dogs, QUICK_PICK_COUNT),
@@ -82,11 +84,21 @@ export default function Index() {
                   Hi, friend!
                 </Text>
               </View>
-              <View
-                className="h-14 w-14 items-center justify-center rounded-full border border-border bg-accent"
-                accessibilityElementsHidden
-              >
-                <Text className="text-2xl">🐾</Text>
+              <View className="flex-row items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  onPress={() => void signOut()}
+                >
+                  <Text>Sign out</Text>
+                </Button>
+                <View
+                  className="h-14 w-14 items-center justify-center rounded-full border border-border bg-accent"
+                  accessibilityElementsHidden
+                >
+                  <Text className="text-2xl">🐾</Text>
+                </View>
               </View>
             </View>
 

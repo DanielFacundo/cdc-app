@@ -6,6 +6,7 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
+import { useAuth } from "./AuthContext";
 import type { Dog } from "../types/dog";
 import {
   addEncounter as addEncounterRequest,
@@ -28,6 +29,12 @@ type DogsContextValue = {
   addEncounter: (dogId: string, encounter: NewEncounter) => Promise<void>;
 };
 
+type DogsState = {
+  ownerId: string;
+  dogs: Dog[];
+  error: string | null;
+};
+
 const DogsContext = createContext<DogsContextValue | undefined>(undefined);
 
 function getErrorMessage(error: unknown) {
@@ -37,100 +44,139 @@ function getErrorMessage(error: unknown) {
 }
 
 export function DogsProvider({ children }: PropsWithChildren) {
-  const [dogs, setDogs] = useState<Dog[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [dogsState, setDogsState] = useState<DogsState | null>(null);
   const dataVersion = useRef(0);
+  const authVersion = useRef(0);
+  const { status, user } = useAuth();
+  const userId = status === "signedIn" ? user?._id : undefined;
+  const currentDogsState =
+    userId && dogsState?.ownerId === userId ? dogsState : null;
+  const dogs = currentDogsState?.dogs ?? [];
+  const error = currentDogsState?.error ?? null;
+  const loading =
+    status === "loading" ||
+    (status === "signedIn" && (!userId || !currentDogsState));
 
   useEffect(() => {
     let active = true;
+    const currentAuthVersion = ++authVersion.current;
     const requestVersion = dataVersion.current;
+
+    if (status !== "signedIn" || !user) {
+      return () => {
+        active = false;
+      };
+    }
 
     getDogs()
       .then((loadedDogs) => {
-        if (active && dataVersion.current === requestVersion) {
-          setDogs(loadedDogs);
+        if (
+          active &&
+          authVersion.current === currentAuthVersion &&
+          dataVersion.current === requestVersion
+        ) {
+          setDogsState({
+            ownerId: user._id,
+            dogs: loadedDogs,
+            error: null,
+          });
         }
       })
       .catch((loadError: unknown) => {
-        if (active && dataVersion.current === requestVersion) {
-          setError(getErrorMessage(loadError));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
+        if (
+          active &&
+          authVersion.current === currentAuthVersion &&
+          dataVersion.current === requestVersion
+        ) {
+          setDogsState({
+            ownerId: user._id,
+            dogs: [],
+            error: getErrorMessage(loadError),
+          });
         }
       });
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [status, user]);
 
   const runAction = async <T,>(
     request: () => Promise<T>,
-    updateState: (result: T) => void,
+    updateDogs: (currentDogs: Dog[], result: T) => Dog[],
   ) => {
-    setError(null);
+    if (status !== "signedIn" || !userId) {
+      throw new Error("You must be signed in to change dogs.");
+    }
+
+    const ownerId = userId;
+    const currentAuthVersion = authVersion.current;
+    setDogsState((currentState) => ({
+      ownerId,
+      dogs: currentState?.ownerId === ownerId ? currentState.dogs : [],
+      error: null,
+    }));
+
     try {
       const result = await request();
+      if (authVersion.current !== currentAuthVersion) {
+        return;
+      }
       dataVersion.current += 1;
-      updateState(result);
-      setError(null);
+      setDogsState((currentState) => ({
+        ownerId,
+        dogs: updateDogs(
+          currentState?.ownerId === ownerId ? currentState.dogs : [],
+          result,
+        ),
+        error: null,
+      }));
     } catch (actionError) {
-      setError(getErrorMessage(actionError));
+      if (authVersion.current === currentAuthVersion) {
+        setDogsState((currentState) => ({
+          ownerId,
+          dogs: currentState?.ownerId === ownerId ? currentState.dogs : [],
+          error: getErrorMessage(actionError),
+        }));
+      }
       throw actionError;
     }
   };
 
   const addDog = async (dog: CreateDogInput) => {
-    await runAction(() => createDog(dog), (savedDog) => {
-      setDogs((currentDogs) => [...currentDogs, savedDog]);
-    });
+    await runAction(
+      () => createDog(dog),
+      (currentDogs, savedDog) => [...currentDogs, savedDog],
+    );
   };
 
   const updateDog = async (dogId: string, updates: UpdateDogInput) => {
     await runAction(
       () => updateDogRequest(dogId, updates),
-      (updatedDog) => {
-        setDogs((currentDogs) =>
-          currentDogs.map((dog) =>
-            dog._id === dogId ? updatedDog : dog,
-          ),
-        );
-      },
+      (currentDogs, updatedDog) =>
+        currentDogs.map((dog) => (dog._id === dogId ? updatedDog : dog)),
     );
   };
 
   const deleteDog = async (dogId: string) => {
     await runAction(
       () => deleteDogRequest(dogId),
-      () => {
-        setDogs((currentDogs) =>
-          currentDogs.filter((dog) => dog._id !== dogId),
-        );
-      },
+      (currentDogs) => currentDogs.filter((dog) => dog._id !== dogId),
     );
   };
 
   const addEncounter = async (dogId: string, encounter: NewEncounter) => {
     await runAction(
       () => addEncounterRequest(dogId, encounter),
-      (updatedDog) => {
-        setDogs((currentDogs) =>
-          currentDogs.map((dog) =>
-            dog._id === dogId ? updatedDog : dog,
-          ),
-        );
-      },
+      (currentDogs, updatedDog) =>
+        currentDogs.map((dog) => (dog._id === dogId ? updatedDog : dog)),
     );
   };
 
   return (
     <DogsContext.Provider
       value={{
-        dogs,
+        dogs: status === "signedIn" ? dogs : [],
         loading,
         error,
         addDog,
