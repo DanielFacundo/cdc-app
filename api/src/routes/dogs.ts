@@ -89,7 +89,7 @@ router.patch(
     const dog = await Dog.findOneAndUpdate(
       { _id: request.params.id, owner: userId },
       { $set: updates },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
     if (!dog) {
       response.status(404).json({ error: "Dog not found." });
@@ -131,7 +131,7 @@ router.post(
     const dog = await Dog.findOneAndUpdate(
       { _id: request.params.id, owner: userId },
       { $push: { encounters: encounter } },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
     if (!dog) {
       response.status(404).json({ error: "Dog not found." });
