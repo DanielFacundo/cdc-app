@@ -63,6 +63,7 @@ describe("GET /dogs/:id", () => {
       name: "Buddy",
       breed: "Golden Retriever",
       owner: user._id,
+      lastSeenAt: new Date(),
     });
     const response = await request(app)
       .get(`/dogs/${dog._id}`)
@@ -104,6 +105,7 @@ describe("PATCH /dogs/:id", () => {
       name: "Buddy",
       breed: "Golden Retriever",
       owner: user._id,
+      lastSeenAt: new Date(),
     });
     const response = await request(app)
       .patch(`/dogs/${dog._id}`)
@@ -142,7 +144,11 @@ describe("PATCH /dogs/:id", () => {
 
   it("returns 400 when no fields are provided", async () => {
     const { user, authHeader } = await createTestUser();
-    const dog = await Dog.create({ name: "Buddy", owner: user._id });
+    const dog = await Dog.create({
+      name: "Buddy",
+      owner: user._id,
+      lastSeenAt: new Date(),
+    });
     const response = await request(app)
       .patch(`/dogs/${dog._id}`)
       .set("Authorization", authHeader)
@@ -155,7 +161,11 @@ describe("PATCH /dogs/:id", () => {
 describe("DELETE /dogs/:id", () => {
   it("deletes the dog for a valid id", async () => {
     const { user, authHeader } = await createTestUser();
-    const dog = await Dog.create({ name: "Buddy", owner: user._id });
+    const dog = await Dog.create({
+      name: "Buddy",
+      owner: user._id,
+      lastSeenAt: new Date(),
+    });
     const response = await request(app)
       .delete(`/dogs/${dog._id}`)
       .set("Authorization", authHeader);
@@ -167,8 +177,16 @@ describe("DELETE /dogs/:id", () => {
 
   it("only deletes the requested dog", async () => {
     const { user, authHeader } = await createTestUser();
-    const dog = await Dog.create({ name: "Buddy", owner: user._id });
-    const otherDog = await Dog.create({ name: "Max", owner: user._id });
+    const dog = await Dog.create({
+      name: "Buddy",
+      owner: user._id,
+      lastSeenAt: new Date(),
+    });
+    const otherDog = await Dog.create({
+      name: "Max",
+      owner: user._id,
+      lastSeenAt: new Date(),
+    });
     await request(app)
       .delete(`/dogs/${dog._id}`)
       .set("Authorization", authHeader);
@@ -204,7 +222,11 @@ describe("POST /dogs/:id/encounters", () => {
 
   it("adds an encounter to the dog", async () => {
     const { user, authHeader } = await createTestUser();
-    const dog = await Dog.create({ name: "Buddy", owner: user._id });
+    const dog = await Dog.create({
+      name: "Buddy",
+      owner: user._id,
+      lastSeenAt: new Date(),
+    });
     const response = await request(app)
       .post(`/dogs/${dog._id}/encounters`)
       .set("Authorization", authHeader)
@@ -220,6 +242,7 @@ describe("POST /dogs/:id/encounters", () => {
     const dog = await Dog.create({
       name: "Buddy",
       owner: user._id,
+      lastSeenAt: new Date(),
       encounters: [{ date: new Date(), location: "Trail" }],
     });
     const response = await request(app)
@@ -256,7 +279,11 @@ describe("POST /dogs/:id/encounters", () => {
 
   it("returns 400 for an invalid date", async () => {
     const { user, authHeader } = await createTestUser();
-    const dog = await Dog.create({ name: "Buddy", owner: user._id });
+    const dog = await Dog.create({
+      name: "Buddy",
+      owner: user._id,
+      lastSeenAt: new Date(),
+    });
     const response = await request(app)
       .post(`/dogs/${dog._id}/encounters`)
       .set("Authorization", authHeader)
@@ -270,8 +297,16 @@ describe("GET /dogs", () => {
   it("returns only dogs belonging to the signed-in user", async () => {
     const { user, authHeader } = await createTestUser();
     const otherUser = await createTestUser();
-    await Dog.create({ name: "Buddy", owner: user._id });
-    await Dog.create({ name: "Max", owner: otherUser.user._id });
+    await Dog.create({
+      name: "Buddy",
+      owner: user._id,
+      lastSeenAt: new Date(),
+    });
+    await Dog.create({
+      name: "Max",
+      owner: otherUser.user._id,
+      lastSeenAt: new Date(),
+    });
 
     const response = await request(app)
       .get("/dogs")
@@ -308,6 +343,7 @@ describe("dog ownership", () => {
     const dog = await Dog.create({
       name: "Buddy",
       owner: owner.user._id,
+      lastSeenAt: new Date(),
       encounters: [{ date: new Date(), location: "Trail" }],
     });
     const otherAuth = { Authorization: otherUser.authHeader };
