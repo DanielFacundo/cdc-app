@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { Link, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../../context/DogsContext";
 import type { NewEncounter } from "../../lib/api";
@@ -22,7 +22,7 @@ import {
 
 export default function DogDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { dogs, addEncounter } = useDogs();
+  const { dogs, addEncounter, updateDog } = useDogs();
   const dog = dogs.find((item) => item._id === id);
   const [encounterDate, setEncounterDate] = useState(() =>
     getLocalDateInputValue(new Date()),
@@ -31,6 +31,40 @@ export default function DogDetailsScreen() {
   const [encounterNotes, setEncounterNotes] = useState("");
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const [sharingOverride, setSharingOverride] = useState<{
+    dogId: string;
+    value: boolean;
+  } | null>(null);
+  const [sharingError, setSharingError] = useState<string>();
+  const [savingSharing, setSavingSharing] = useState(false);
+  const isPublic =
+    dog && sharingOverride?.dogId === dog._id
+      ? sharingOverride.value !== dog.isPublic
+        ? sharingOverride.value
+        : dog.isPublic
+      : (dog?.isPublic ?? false);
+
+  const handleSharingToggle = async (nextValue: boolean) => {
+    if (!dog || savingSharing || nextValue === dog.isPublic) {
+      return;
+    }
+
+    setSharingOverride({ dogId: dog._id, value: nextValue });
+    setSharingError(undefined);
+    setSavingSharing(true);
+    try {
+      await updateDog(dog._id, { isPublic: nextValue });
+    } catch (saveError) {
+      setSharingOverride(null);
+      setSharingError(
+        saveError instanceof Error
+          ? saveError.message
+          : "Unable to update sharing setting.",
+      );
+    } finally {
+      setSavingSharing(false);
+    }
+  };
 
   if (!dog) {
     return (
@@ -111,6 +145,32 @@ export default function DogDetailsScreen() {
                 <Text className="text-sm leading-6 text-muted-foreground">
                   {dog.notes}
                 </Text>
+              ) : null}
+              <View className="mt-2 flex-row items-center justify-between gap-4 border-t border-border pt-4">
+                <View className="flex-1 gap-1">
+                  <Text className="font-medium text-foreground">
+                    Share publicly
+                  </Text>
+                  <Text variant="muted" className="text-sm leading-5">
+                    Shows this dog&apos;s name, breed and last-seen date on the
+                    Community page. Notes and locations stay private.
+                  </Text>
+                </View>
+                <Switch
+                  accessibilityLabel="Share publicly"
+                  accessibilityState={{
+                    busy: savingSharing,
+                    disabled: savingSharing,
+                  }}
+                  disabled={savingSharing}
+                  value={isPublic}
+                  onValueChange={(nextValue) =>
+                    void handleSharingToggle(nextValue)
+                  }
+                />
+              </View>
+              {sharingError ? (
+                <Text className="text-sm text-destructive">{sharingError}</Text>
               ) : null}
             </Card>
 

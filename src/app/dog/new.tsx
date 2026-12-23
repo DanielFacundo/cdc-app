@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../../context/DogsContext";
 import {
@@ -24,6 +24,7 @@ export default function NewDogScreen() {
   const [name, setName] = useState("");
   const [breed, setBreed] = useState("");
   const [notes, setNotes] = useState("");
+  const [isPublic, setIsPublic] = useState(false);
   const [encounterDate, setEncounterDate] = useState(() =>
     getLocalDateInputValue(new Date()),
   );
@@ -65,6 +66,7 @@ export default function NewDogScreen() {
     const dog: CreateDogInput = {
       name: trimmedName,
       encounters: [encounter],
+      isPublic,
     };
     const trimmedBreed = breed.trim();
     const trimmedNotes = notes.trim();
@@ -145,6 +147,23 @@ export default function NewDogScreen() {
                 className="h-28 items-start rounded-xl py-3"
                 textAlignVertical="top"
                 value={notes}
+              />
+            </View>
+            <View className="flex-row items-center justify-between gap-4 rounded-2xl bg-secondary/50 p-4">
+              <View className="flex-1 gap-1">
+                <Text className="font-medium text-foreground">
+                  Share publicly
+                </Text>
+                <Text variant="muted" className="text-sm leading-5">
+                  Shows this dog&apos;s name, breed and last-seen date on the
+                  Community
+                  page. Notes and locations stay private.
+                </Text>
+              </View>
+              <Switch
+                accessibilityLabel="Share publicly"
+                value={isPublic}
+                onValueChange={setIsPublic}
               />
             </View>
           </CardContent>

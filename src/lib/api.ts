@@ -1,4 +1,4 @@
-import type { Dog, Encounter } from "../types/dog";
+import type { Dog, Encounter, RecentDogsPage } from "../types/dog";
 import type { User } from "../types/user";
 import { getStoredToken } from "./authStorage";
 
@@ -11,12 +11,15 @@ export type GoogleSignInResponse = {
 
 export type CreateDogInput = Omit<
   Dog,
-  "_id" | "createdAt" | "updatedAt" | "encounters"
+  "_id" | "createdAt" | "updatedAt" | "encounters" | "isPublic" | "lastSeenAt"
 > & {
+  isPublic?: boolean;
   encounters?: NewEncounter[];
 };
 
-export type UpdateDogInput = Partial<Pick<Dog, "name" | "breed" | "notes">> & {
+export type UpdateDogInput = Partial<
+  Pick<Dog, "name" | "breed" | "notes" | "isPublic">
+> & {
   encounters?: NewEncounter[];
 };
 
@@ -145,6 +148,14 @@ async function requestJson<T>(
 
 export function getDogs() {
   return requestJson<Dog[]>("/dogs");
+}
+
+export function getRecentDogs(before?: string, limit = 20) {
+  const query = [`limit=${encodeURIComponent(String(limit))}`];
+  if (before !== undefined) {
+    query.push(`before=${encodeURIComponent(before)}`);
+  }
+  return requestJson<RecentDogsPage>(`/dogs/recent?${query.join("&")}`);
 }
 
 export function signInWithGoogle(idToken: string) {

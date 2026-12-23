@@ -15,9 +15,11 @@ Built with **React Native (Expo)** on the front end and a **TypeScript + Express
 ## Features
 
 - Sign in with Google; each user has their own private dog journal
+- Your dogs are sorted by most recently seen
+- Per-dog "Share publicly" setting, off by default; sharing exposes only the dog's name, breed, and last-seen date
+- Community screen with dogs others have shared, newest first, with pull to refresh and load more
 - Log dogs with name, breed, and notes
 - Record encounters (date, location, notes) and see each dog's history
-- See a few random dogs in the Quick Pals section
 - Light and dark themes
 - Clear loading, error, and timeout states when the API is unreachable
 
@@ -59,7 +61,7 @@ The app and API live in one repo but are separate projects. They only talk over 
 ```
 cdc-app/
 ├── src/
-│   ├── app/              # Screens (Expo Router file-based routes), incl. sign-in
+│   ├── app/              # Screens (Expo Router file-based routes), incl. sign-in and Community
 │   ├── components/ui/    # Reusables components (Button, Card, Input, Text)
 │   ├── context/          # AuthContext (session) and DogsContext (app state + API calls)
 │   ├── lib/              # API client, token storage, theme, utils
@@ -84,13 +86,15 @@ cdc-app/
 | POST   | `/auth/google`         |      | Exchange a Google ID token for an API JWT |
 | GET    | `/auth/me`             | ✓    | Get the signed-in user                    |
 | GET    | `/dogs`                | ✓    | List your dogs                            |
+| GET    | `/dogs/recent`         | ✓    | Paginated feed of recently seen public dogs |
 | GET    | `/dogs/:id`            | ✓    | Get one of your dogs                      |
 | POST   | `/dogs`                | ✓    | Create a dog (optionally with encounters) |
-| PATCH  | `/dogs/:id`            | ✓    | Update name, breed, or notes              |
+| PATCH  | `/dogs/:id`            | ✓    | Update dog details or sharing             |
 | DELETE | `/dogs/:id`            | ✓    | Delete a dog                              |
 | POST   | `/dogs/:id/encounters` | ✓    | Add an encounter to a dog                 |
 
 Authenticated routes need an `Authorization: Bearer <token>` header with a token from `POST /auth/google`.
+Dogs are private by default. Set `isPublic` to `true` when creating or updating a dog to include it in `/dogs/recent`; the feed exposes only the dog's name, breed, last-seen date, encounter count, and owner's first name.
 
 Errors return a consistent shape: `400` for invalid input (with field-level `issues`), malformed JSON, or invalid IDs; `401` for a missing, invalid, or expired token; `404` for missing dogs (including another user's dogs); `500` for anything unexpected.
 
@@ -105,6 +109,8 @@ Errors return a consistent shape: `400` for invalid input (with field-level `iss
 **Tokens are stored in the device's secure storage.** The app keeps the JWT in `expo-secure-store` (Android Keystore / iOS Keychain), not plain storage, and any `401` from the API signs the user out.
 
 **Encounters are embedded in the dog document.** Encounters are always read together with their dog and don't grow without bound, so embedding avoids a second collection and a join-like lookup. Adding one uses `$push`, which appends without rewriting the dog.
+
+**`lastSeenAt` is denormalized for the public feed.** It is updated when encounters are created or replaced, allowing the public feed to sort and paginate efficiently without sorting each dog's embedded encounter array.
 
 **Validation with zod and a central error handler.** Each route validates its request body with a zod schema, which also provides the TypeScript type. Errors are thrown, not handled per route, and one error middleware maps them to status codes. Express 5 forwards errors from async handlers automatically.
 
@@ -212,7 +218,7 @@ The API test suite covers every route's success path plus its 400 and 404 cases,
 ## Roadmap
 
 - [x] User accounts and authentication (Google Sign-In)
-- [ ] Recent dogs page with a per-dog "Share publicly" toggle
+- [x] Community feed with a per-dog "Share publicly" toggle
 - [ ] Deploy the API so the app works without a local server
 - [ ] Dog photos (cloud storage with presigned uploads)
 

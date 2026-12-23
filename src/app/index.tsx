@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
-  ScrollView,
   View,
 } from "react-native";
 import { useColorScheme } from "nativewind";
@@ -16,28 +15,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../context/DogsContext";
 import { useAuth } from "../context/AuthContext";
 import type { Dog, Encounter } from "../types/dog";
-
-const QUICK_PICK_COUNT = 3;
-const QUICK_PICK_SEED = Math.random();
-
-function getRandomDogs(dogs: Dog[], count: number) {
-  let seed = Math.floor(QUICK_PICK_SEED * 0x100000000);
-  const nextRandom = () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 0x100000000;
-  };
-  const shuffledDogs = [...dogs];
-
-  for (let index = shuffledDogs.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(nextRandom() * (index + 1));
-    [shuffledDogs[index], shuffledDogs[randomIndex]] = [
-      shuffledDogs[randomIndex],
-      shuffledDogs[index],
-    ];
-  }
-
-  return shuffledDogs.slice(0, count);
-}
 
 function getMostRecentEncounterDate(dog: Dog) {
   const mostRecentEncounter = dog.encounters.reduce<Encounter | undefined>(
@@ -57,8 +34,12 @@ export default function Index() {
   const { dogs, loading, error } = useDogs();
   const { signOut } = useAuth();
   const { colorScheme } = useColorScheme();
-  const quickDogs = useMemo(
-    () => getRandomDogs(dogs, QUICK_PICK_COUNT),
+  const sortedDogs = useMemo(
+    () =>
+      [...dogs].sort(
+        (first, second) =>
+          Date.parse(second.lastSeenAt) - Date.parse(first.lastSeenAt),
+      ),
     [dogs],
   );
   const theme = THEME[colorScheme === "dark" ? "dark" : "light"];
@@ -67,7 +48,7 @@ export default function Index() {
     <SafeAreaView className="flex-1 bg-background">
       <FlatList
         className="flex-1"
-        data={dogs}
+        data={sortedDogs}
         keyExtractor={(dog) => dog._id}
         contentContainerClassName="grow bg-background px-5 pb-10 pt-6"
         ListHeaderComponent={
@@ -115,75 +96,29 @@ export default function Index() {
               </Card>
             ) : null}
 
-            <View>
-              <View className="mb-4">
-                <Text variant="h4">Quick pals</Text>
-                <Text variant="muted" className="mt-1">
-                  A few friends to brighten your day
-                </Text>
-              </View>
-              {quickDogs.length > 0 ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  className="-mx-5"
-                  contentContainerClassName="gap-3 px-5"
-                >
-                  {quickDogs.map((dog) => {
-                    return (
-                      <Link
-                        key={dog._id}
-                        href={{
-                          pathname: "/dog/[id]",
-                          params: { id: dog._id },
-                        }}
-                        asChild
-                      >
-                        <Pressable
-                          className="active:opacity-80"
-                          accessibilityRole="button"
-                        >
-                          <Card className="h-48 w-52 gap-4 rounded-3xl border border-border bg-card p-4 shadow-none">
-                            <View className="h-12 w-12 items-center justify-center rounded-full bg-primary">
-                              <Text className="text-xl font-semibold text-primary-foreground">
-                                {dog.name.slice(0, 1).toUpperCase()}
-                              </Text>
-                            </View>
-                            <View>
-                              <Text className="text-lg font-semibold text-card-foreground">
-                                {dog.name}
-                              </Text>
-                              <Text className="mt-1 text-sm text-muted-foreground">
-                                {dog.breed ?? "Breed not specified"}
-                              </Text>
-                            </View>
-                          </Card>
-                        </Pressable>
-                      </Link>
-                    );
-                  })}
-                </ScrollView>
-              ) : !loading && !error ? (
-                <Card className="rounded-3xl border-0 bg-secondary p-6 shadow-none">
-                  <Text className="text-secondary-foreground">
-                    Add a dog to see your quick picks here.
-                  </Text>
-                </Card>
-              ) : null}
-            </View>
-
-            <View className="flex-row items-center justify-between">
-              <View>
+            <View className="gap-3">
+              <View className="gap-1">
                 <Text variant="h4">Your dogs</Text>
-                <Text variant="muted" className="mt-1">
+                <Text variant="muted">
                   Your favorite faces, all in one place
                 </Text>
               </View>
-              <Link href="/dog/new" asChild>
-                <Button size="sm" className="rounded-full px-5">
-                  <Text>Add dog</Text>
-                </Button>
-              </Link>
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Link href="/recent" asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full px-3"
+                  >
+                    <Text>Community</Text>
+                  </Button>
+                </Link>
+                <Link href="/dog/new" asChild>
+                  <Button size="sm" className="rounded-full px-4">
+                    <Text>Add dog</Text>
+                  </Button>
+                </Link>
+              </View>
             </View>
           </View>
         }
