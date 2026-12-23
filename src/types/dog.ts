@@ -10,7 +10,19 @@ export interface Dog {
   name: string;
   breed?: string;
   notes?: string;
+  isPublic: boolean;
+  lastSeenAt: string;
   encounters: Encounter[];
   createdAt: string;
   updatedAt: string;
 }
+
+export type RecentDog = Pick<Dog, "_id" | "name" | "breed" | "lastSeenAt"> & {
+  encounterCount: number;
+  owner: { firstName: string };
+};
+
+export type RecentDogsPage = {
+  items: RecentDog[];
+  nextCursor: string | null;
+};

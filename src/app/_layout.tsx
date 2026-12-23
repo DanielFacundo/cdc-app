@@ -24,6 +24,7 @@ function AppStack() {
             </Stack.Protected>
             <Stack.Protected guard={status === "signedIn"} redirectTo="sign-in">
               <Stack.Screen name="index" options={{ headerShown: false }} />
+              <Stack.Screen name="recent" options={{ headerShown: false }} />
               <Stack.Screen name="dog/new" options={{ headerShown: false }} />
               <Stack.Screen name="dog/[id]" options={{ headerShown: false }} />
             </Stack.Protected>
