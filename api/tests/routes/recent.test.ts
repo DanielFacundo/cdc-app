@@ -223,6 +223,7 @@ describe("GET /dogs/recent", () => {
       friendship: {
         level: 1,
         title: "New Friend",
+        nextTitle: "Familiar Face",
         encounterCount: 1,
         nextLevelAt: 2,
         progress: 0,
