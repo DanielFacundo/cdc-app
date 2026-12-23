@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
+import { getFriendship } from "../domain/friendship";
 import { getUserId, requireAuth } from "../middleware/requireAuth";
 import Dog from "../models/Dog";
 import User from "../models/User";
@@ -42,7 +43,10 @@ const updateDogSchema = z
     breed: z.string().trim().optional(),
     notes: z.string().trim().optional(),
     isPublic: z.boolean().optional(),
-    encounters: z.array(encounterSchema).optional(),
+    encounters: z
+      .array(encounterSchema)
+      .min(1, "A dog must have at least one encounter.")
+      .optional(),
   })
   .refine((value) => Object.keys(value).length > 0, {
     message: "At least one field must be provided.",
@@ -185,10 +189,14 @@ router.get(
     const ownerNames = new Map(
       owners.map((owner) => [String(owner._id), getFirstName(owner.name)]),
     );
-    const items = page.map(({ owner, ...dog }) => ({
-      ...dog,
-      owner: { firstName: ownerNames.get(String(owner)) ?? "Someone" },
-    }));
+      const items = page.map(({ owner, ...dog }) => {
+        const { encounterCount } = dog;
+        return {
+          ...dog,
+          friendship: getFriendship(encounterCount),
+          owner: { firstName: ownerNames.get(String(owner)) ?? "Someone" },
+        };
+      });
 
     response.json({
       items,
@@ -215,10 +223,14 @@ router.post(
   "/",
   async (request: Request<RouteParams, unknown, unknown>, response) => {
     const body = createDogSchema.parse(request.body);
+    const now = new Date();
+    const encounters =
+      body.encounters.length > 0 ? body.encounters : [{ date: now }];
     const dog = await Dog.create({
       ...body,
+      encounters,
       owner: getUserId(request),
-      lastSeenAt: computeLastSeenAt(body.encounters, new Date()),
+      lastSeenAt: computeLastSeenAt(encounters, now),
     });
     response.status(201).json(dog);
   },

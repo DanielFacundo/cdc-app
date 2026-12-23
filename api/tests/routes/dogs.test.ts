@@ -6,12 +6,14 @@ import Dog from "../../src/models/Dog";
 import { createTestUser } from "../helpers/auth";
 
 describe("POST /dogs", () => {
-  it("creates a dog", async () => {
+  it("creates a dog with an initial encounter when none are provided", async () => {
     const { user, authHeader } = await createTestUser();
+    const beforeCreate = Date.now();
     const response = await request(app)
       .post("/dogs")
       .set("Authorization", authHeader)
       .send({ name: "Biscuit", breed: "Corgi" });
+    const afterCreate = Date.now();
 
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({
@@ -20,6 +22,44 @@ describe("POST /dogs", () => {
       owner: String(user._id),
     });
     expect(response.body._id).toBeDefined();
+    expect(response.body.encounters).toHaveLength(1);
+    const encounterDate = Date.parse(response.body.encounters[0].date);
+    expect(encounterDate).toBeGreaterThanOrEqual(beforeCreate - 2_000);
+    expect(encounterDate).toBeLessThanOrEqual(afterCreate + 2_000);
+    expect(response.body.lastSeenAt).toBe(response.body.encounters[0].date);
+  });
+
+  it("keeps supplied encounters and includes computed friendship", async () => {
+    const { authHeader } = await createTestUser();
+    const encounters = Array.from({ length: 7 }, (_, index) => ({
+      date: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+    }));
+    const response = await request(app)
+      .post("/dogs")
+      .set("Authorization", authHeader)
+      .send({ name: "Biscuit", encounters });
+
+    expect(response.status).toBe(201);
+    expect(response.body.encounters).toHaveLength(7);
+    expect(response.body.encounterCount).toBe(7);
+    expect(response.body.friendship).toEqual({
+      level: 4,
+      title: "Pal",
+      encounterCount: 7,
+      nextLevelAt: 10,
+      progress: 0,
+    });
+  });
+
+  it("creates an initial encounter when an empty array is provided", async () => {
+    const { authHeader } = await createTestUser();
+    const response = await request(app)
+      .post("/dogs")
+      .set("Authorization", authHeader)
+      .send({ name: "Biscuit", encounters: [] });
+
+    expect(response.status).toBe(201);
+    expect(response.body.encounters).toHaveLength(1);
   });
 
   it("sets the signed-in user as owner despite an owner in the body", async () => {
@@ -63,6 +103,7 @@ describe("GET /dogs/:id", () => {
       name: "Buddy",
       breed: "Golden Retriever",
       owner: user._id,
+      encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
     });
     const response = await request(app)
@@ -74,6 +115,14 @@ describe("GET /dogs/:id", () => {
     expect(response.body).toMatchObject({
       name: "Buddy",
       breed: "Golden Retriever",
+      encounterCount: 1,
+      friendship: {
+        level: 1,
+        title: "New Friend",
+        encounterCount: 1,
+        nextLevelAt: 2,
+        progress: 0,
+      },
     });
   });
 
@@ -105,6 +154,7 @@ describe("PATCH /dogs/:id", () => {
       name: "Buddy",
       breed: "Golden Retriever",
       owner: user._id,
+      encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
     });
     const response = await request(app)
@@ -147,6 +197,7 @@ describe("PATCH /dogs/:id", () => {
     const dog = await Dog.create({
       name: "Buddy",
       owner: user._id,
+      encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
     });
     const response = await request(app)
@@ -156,6 +207,24 @@ describe("PATCH /dogs/:id", () => {
 
     expect(response.status).toBe(400);
   });
+
+  it("returns 400 when encounters are replaced with an empty array", async () => {
+    const { user, authHeader } = await createTestUser();
+    const dog = await Dog.create({
+      name: "Buddy",
+      owner: user._id,
+      encounters: [{ date: new Date() }],
+      lastSeenAt: new Date(),
+    });
+
+    const response = await request(app)
+      .patch(`/dogs/${dog._id}`)
+      .set("Authorization", authHeader)
+      .send({ encounters: [] });
+
+    expect(response.status).toBe(400);
+    expect((await Dog.findById(dog._id))?.encounters).toHaveLength(1);
+  });
 });
 
 describe("DELETE /dogs/:id", () => {
@@ -164,6 +233,7 @@ describe("DELETE /dogs/:id", () => {
     const dog = await Dog.create({
       name: "Buddy",
       owner: user._id,
+      encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
     });
     const response = await request(app)
@@ -180,11 +250,13 @@ describe("DELETE /dogs/:id", () => {
     const dog = await Dog.create({
       name: "Buddy",
       owner: user._id,
+      encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
     });
     const otherDog = await Dog.create({
       name: "Max",
       owner: user._id,
+      encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
     });
     await request(app)
@@ -225,6 +297,7 @@ describe("POST /dogs/:id/encounters", () => {
     const dog = await Dog.create({
       name: "Buddy",
       owner: user._id,
+      encounters: [{ date: new Date(), location: "Trail" }],
       lastSeenAt: new Date(),
     });
     const response = await request(app)
@@ -233,8 +306,8 @@ describe("POST /dogs/:id/encounters", () => {
       .send(encounterData);
 
     expect(response.status).toBe(201);
-    expect(response.body.encounters).toHaveLength(1);
-    expect(response.body.encounters[0].location).toBe("Park");
+    expect(response.body.encounters).toHaveLength(2);
+    expect(response.body.encounters[1].location).toBe("Park");
   });
 
   it("appends to existing encounters", async () => {
@@ -282,6 +355,7 @@ describe("POST /dogs/:id/encounters", () => {
     const dog = await Dog.create({
       name: "Buddy",
       owner: user._id,
+      encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
     });
     const response = await request(app)
@@ -300,11 +374,13 @@ describe("GET /dogs", () => {
     await Dog.create({
       name: "Buddy",
       owner: user._id,
+      encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
     });
     await Dog.create({
       name: "Max",
       owner: otherUser.user._id,
+      encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
     });
 
