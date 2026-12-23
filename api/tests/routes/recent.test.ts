@@ -42,6 +42,7 @@ describe("dog sharing and lastSeenAt", () => {
     const afterCreate = new Date();
 
     expect(noEncounters.status).toBe(201);
+    expect(noEncounters.body.encounters).toHaveLength(1);
     expect(new Date(noEncounters.body.lastSeenAt).getTime()).toBeGreaterThanOrEqual(
       beforeCreate.getTime(),
     );
@@ -88,7 +89,7 @@ describe("dog sharing and lastSeenAt", () => {
     expect(older.body.lastSeenAt).toBe(newerDate.toISOString());
   });
 
-  it("recomputes lastSeenAt when encounters are replaced", async () => {
+  it("recomputes lastSeenAt when encounters are replaced and rejects an empty list", async () => {
     const { authHeader } = await createTestUser();
     const created = await request(app)
       .post("/dogs")
@@ -114,8 +115,8 @@ describe("dog sharing and lastSeenAt", () => {
       .patch(`/dogs/${created.body._id}`)
       .set("Authorization", authHeader)
       .send({ encounters: [] });
-    expect(emptied.status).toBe(200);
-    expect(emptied.body.lastSeenAt).toBe(emptied.body.createdAt);
+    expect(emptied.status).toBe(400);
+    expect((await Dog.findById(created.body._id))?.encounters).toHaveLength(2);
   });
 
   it("does not allow clients to set lastSeenAt on create or patch", async () => {
@@ -161,6 +162,7 @@ describe("GET /dogs/recent", () => {
       owner: firstUser.user._id,
       name: "Private Dog",
       isPublic: false,
+      encounters: [{ date: newerDate }],
       lastSeenAt: newerDate,
     });
     await Dog.create({
@@ -196,6 +198,7 @@ describe("GET /dogs/recent", () => {
       owner: unnamedUser.user._id,
       name: "Unnamed Owner's Dog",
       isPublic: true,
+      encounters: [{ date: new Date("2023-01-01T00:00:00.000Z") }],
       lastSeenAt: new Date("2023-01-01T00:00:00.000Z"),
     });
 
@@ -217,6 +220,13 @@ describe("GET /dogs/recent", () => {
       name: "Bob's Dog",
       lastSeenAt: newerDate.toISOString(),
       encounterCount: 1,
+      friendship: {
+        level: 1,
+        title: "New Friend",
+        encounterCount: 1,
+        nextLevelAt: 2,
+        progress: 0,
+      },
     });
     for (const field of [
       "notes",
@@ -229,7 +239,7 @@ describe("GET /dogs/recent", () => {
     }
     expect(item.owner).not.toHaveProperty("_id");
     expect(Object.keys(item).sort()).toEqual(
-      ["_id", "encounterCount", "lastSeenAt", "name", "owner"].sort(),
+      ["_id", "encounterCount", "friendship", "lastSeenAt", "name", "owner"].sort(),
     );
     expect(response.body.items[2].owner).toEqual({ firstName: "Someone" });
   });
@@ -243,6 +253,7 @@ describe("GET /dogs/recent", () => {
           owner: user.user._id,
           name: `Dog ${index}`,
           isPublic: true,
+          encounters: [{ date: lastSeenAt }],
           lastSeenAt,
         }),
       ),

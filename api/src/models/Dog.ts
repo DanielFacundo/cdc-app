@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { getFriendship } from "../domain/friendship";
 
 const encounterSchema = new Schema(
   {
@@ -52,10 +53,21 @@ const dogSchema = new Schema(
       required: true,
     },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+  },
 );
 
 dogSchema.index({ isPublic: 1, lastSeenAt: -1, _id: -1 });
+
+dogSchema.virtual("encounterCount").get(function () {
+  return this.encounters.length;
+});
+
+dogSchema.virtual("friendship").get(function () {
+  return getFriendship(this.encounters.length);
+});
 
 const Dog = mongoose.model("Dog", dogSchema);
 
