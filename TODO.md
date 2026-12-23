@@ -4,3 +4,5 @@
 - [x] src/lib/api.ts: send the signed-in user's bearer token with dog API requests (completed while: implementing Phase 3 authentication)
 - [ ] .env: configure `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`; Expo currently reports `EXPO_PUBLIC_GOOGLE_CLIENT_IDS` instead (found while: implementing Phase 3 authentication)
 - [ ] app.json: configure the Original Google Sign-In iOS URL scheme before enabling iOS sign-in without Firebase (found while: implementing Phase 3 authentication)
+- [ ] api/data: migrate existing free-text `breed` values to `breedIds` before deploying the breed catalog (found while: implementing the breed collection)
+- [ ] src/app: replace free-text breed entry with catalog ids and render the API `breeds` response (found while: implementing the breed collection)

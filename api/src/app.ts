@@ -4,6 +4,7 @@ import express from "express";
 import path from "node:path";
 import { errorHandler } from "./middleware/errorHandler";
 import authRouter from "./routes/auth";
+import breedsRouter from "./routes/breeds";
 import dogsRouter from "./routes/dogs";
 import meRouter from "./routes/me";
 
@@ -15,6 +16,7 @@ app.use(cors());
 app.use(express.json());
 app.use("/auth", authRouter);
 app.use("/me", meRouter);
+app.use("/breeds", breedsRouter);
 app.use("/dogs", dogsRouter);
 
 app.get("/health", (_request, response) => {

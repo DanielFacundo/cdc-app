@@ -12,13 +12,14 @@ describe("POST /dogs", () => {
     const response = await request(app)
       .post("/dogs")
       .set("Authorization", authHeader)
-      .send({ name: "Biscuit", breed: "Corgi" });
+      .send({ name: "Biscuit", breedIds: ["pembroke-welsh-corgi"] });
     const afterCreate = Date.now();
 
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({
       name: "Biscuit",
-      breed: "Corgi",
+      breedIds: ["pembroke-welsh-corgi"],
+      breeds: [{ id: "pembroke-welsh-corgi", name: "Pembroke Welsh Corgi" }],
       owner: String(user._id),
     });
     expect(response.body._id).toBeDefined();
@@ -27,6 +28,73 @@ describe("POST /dogs", () => {
     expect(encounterDate).toBeGreaterThanOrEqual(beforeCreate - 2_000);
     expect(encounterDate).toBeLessThanOrEqual(afterCreate + 2_000);
     expect(response.body.lastSeenAt).toBe(response.body.encounters[0].date);
+  });
+
+  it("accepts two breeds and mixed/unknown by itself", async () => {
+    const { authHeader } = await createTestUser();
+    const mixedBreed = await request(app)
+      .post("/dogs")
+      .set("Authorization", authHeader)
+      .send({
+        name: "Biscuit",
+        breedIds: ["golden-retriever", "great-pyrenees"],
+      });
+    const unknownBreed = await request(app)
+      .post("/dogs")
+      .set("Authorization", authHeader)
+      .send({ name: "Mochi", breedIds: ["mixed-unknown"] });
+
+    expect(mixedBreed.status).toBe(201);
+    expect(mixedBreed.body.breeds).toEqual([
+      { id: "golden-retriever", name: "Golden Retriever" },
+      { id: "great-pyrenees", name: "Great Pyrenees" },
+    ]);
+    expect(unknownBreed.status).toBe(201);
+    expect(unknownBreed.body.breeds).toEqual([
+      { id: "mixed-unknown", name: "Mixed / unknown" },
+    ]);
+  });
+
+  it.each([
+    { ids: [], message: "Select at least one breed." },
+    {
+      ids: ["golden-retriever", "great-pyrenees", "beagle"],
+      message: "A dog can have at most two breeds.",
+    },
+    {
+      ids: ["golden-retriever", "golden-retriever"],
+      message: "Breed ids must not contain duplicates.",
+    },
+    { ids: ["unknown-breed"], message: "Unknown breed id: unknown-breed." },
+    {
+      ids: ["mixed-unknown", "golden-retriever"],
+      message: "Mixed / unknown must be selected by itself.",
+    },
+  ])("rejects breedIds $ids on create and update", async ({ ids, message }) => {
+    const { user, authHeader } = await createTestUser();
+    const existingDog = await Dog.create({
+      name: "Existing Dog",
+      owner: user._id,
+      encounters: [{ date: new Date() }],
+      lastSeenAt: new Date(),
+    });
+    const createResponse = await request(app)
+      .post("/dogs")
+      .set("Authorization", authHeader)
+      .send({ name: "Invalid Dog", breedIds: ids });
+    const updateResponse = await request(app)
+      .patch(`/dogs/${existingDog._id}`)
+      .set("Authorization", authHeader)
+      .send({ breedIds: ids });
+
+    for (const response of [createResponse, updateResponse]) {
+      expect(response.status).toBe(400);
+      expect(
+        response.body.issues.map(
+          (issue: { message: string }) => issue.message,
+        ),
+      ).toContain(message);
+    }
   });
 
   it("keeps supplied encounters and includes computed friendship", async () => {
@@ -102,7 +170,7 @@ describe("GET /dogs/:id", () => {
     const { user, authHeader } = await createTestUser();
     const dog = await Dog.create({
       name: "Buddy",
-      breed: "Golden Retriever",
+      breedIds: ["golden-retriever"],
       owner: user._id,
       encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
@@ -115,7 +183,8 @@ describe("GET /dogs/:id", () => {
     expect(response.body._id).toBe(String(dog._id));
     expect(response.body).toMatchObject({
       name: "Buddy",
-      breed: "Golden Retriever",
+      breedIds: ["golden-retriever"],
+      breeds: [{ id: "golden-retriever", name: "Golden Retriever" }],
       encounterCount: 1,
       friendship: {
         level: 1,
@@ -153,7 +222,7 @@ describe("PATCH /dogs/:id", () => {
     const otherUser = await createTestUser();
     const dog = await Dog.create({
       name: "Buddy",
-      breed: "Golden Retriever",
+      breedIds: ["golden-retriever"],
       owner: user._id,
       encounters: [{ date: new Date() }],
       lastSeenAt: new Date(),
@@ -161,14 +230,21 @@ describe("PATCH /dogs/:id", () => {
     const response = await request(app)
       .patch(`/dogs/${dog._id}`)
       .set("Authorization", authHeader)
-      .send({ name: "Max", owner: String(otherUser.user._id) });
+      .send({
+        name: "Max",
+        owner: String(otherUser.user._id),
+        breedIds: ["golden-retriever", "great-pyrenees"],
+      });
 
     expect(response.status).toBe(200);
     expect(response.body.name).toBe("Max");
 
     const updatedDog = await Dog.findById(dog._id);
     expect(updatedDog?.name).toBe("Max");
-    expect(updatedDog?.breed).toBe("Golden Retriever");
+    expect(updatedDog?.breedIds).toEqual([
+      "golden-retriever",
+      "great-pyrenees",
+    ]);
     expect(String(updatedDog?.owner)).toBe(String(user._id));
   });
 

@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { getBreed } from "../domain/breeds";
 import { getFriendship } from "../domain/friendship";
 
 const encounterSchema = new Schema(
@@ -36,9 +37,9 @@ const dogSchema = new Schema(
       required: true,
       trim: true,
     },
-    breed: {
-      type: String,
-      trim: true,
+    breedIds: {
+      type: [String],
+      default: [],
     },
     notes: {
       type: String,
@@ -67,6 +68,13 @@ dogSchema.virtual("encounterCount").get(function () {
 
 dogSchema.virtual("friendship").get(function () {
   return getFriendship(this.encounters.length);
+});
+
+dogSchema.virtual("breeds").get(function () {
+  return (this.breedIds ?? []).flatMap((id) => {
+    const breed = getBreed(id);
+    return breed ? [{ id: breed.id, name: breed.name }] : [];
+  });
 });
 
 const Dog = mongoose.model("Dog", dogSchema);
