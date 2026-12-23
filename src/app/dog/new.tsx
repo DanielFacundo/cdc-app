@@ -14,7 +14,6 @@ import { ScrollView, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../../context/DogsContext";
 import {
-  getLocalDateInputValue,
   parseEncounterDate,
 } from "../../utils/dogForm";
 import type { CreateDogInput, NewEncounter } from "../../lib/api";
@@ -25,9 +24,7 @@ export default function NewDogScreen() {
   const [breed, setBreed] = useState("");
   const [notes, setNotes] = useState("");
   const [isPublic, setIsPublic] = useState(false);
-  const [encounterDate, setEncounterDate] = useState(() =>
-    getLocalDateInputValue(new Date()),
-  );
+  const [encounterDate, setEncounterDate] = useState("");
   const [location, setLocation] = useState("");
   const [encounterNotes, setEncounterNotes] = useState("");
   const [error, setError] = useState<string>();
@@ -39,35 +36,40 @@ export default function NewDogScreen() {
     }
 
     const trimmedName = name.trim();
-    const parsedDate = parseEncounterDate(encounterDate);
+    const trimmedDate = encounterDate.trim();
+    const parsedDate = trimmedDate
+      ? parseEncounterDate(trimmedDate)
+      : undefined;
 
     if (!trimmedName) {
       setError("Enter a name for the dog.");
       return;
     }
 
-    if (!parsedDate) {
+    if (trimmedDate && !parsedDate) {
       setError("Enter a valid encounter date as YYYY-MM-DD.");
       return;
     }
 
-    const encounter: NewEncounter = {
-      date: parsedDate,
-    };
     const trimmedLocation = location.trim();
     const trimmedEncounterNotes = encounterNotes.trim();
-    if (trimmedLocation) {
-      encounter.location = trimmedLocation;
-    }
-    if (trimmedEncounterNotes) {
-      encounter.notes = trimmedEncounterNotes;
-    }
-
     const dog: CreateDogInput = {
       name: trimmedName,
-      encounters: [encounter],
       isPublic,
     };
+    if (parsedDate || trimmedLocation || trimmedEncounterNotes) {
+      const encounter: NewEncounter = {
+        date: parsedDate ?? new Date().toISOString(),
+      };
+      if (trimmedLocation) {
+        encounter.location = trimmedLocation;
+      }
+      if (trimmedEncounterNotes) {
+        encounter.notes = trimmedEncounterNotes;
+      }
+      dog.encounters = [encounter];
+    }
+
     const trimmedBreed = breed.trim();
     const trimmedNotes = notes.trim();
     if (trimmedBreed) {
@@ -101,7 +103,7 @@ export default function NewDogScreen() {
         <View className="gap-1">
           <Text variant="h3">New dog</Text>
           <Text variant="muted">
-            Add a friend and record your first encounter.
+            Add a friend and optional details about your first encounter.
           </Text>
         </View>
 
@@ -171,19 +173,26 @@ export default function NewDogScreen() {
 
         <Card className="gap-5 rounded-3xl border-border bg-card p-5 shadow-none">
           <CardHeader className="gap-1 px-0">
-            <CardTitle className="text-xl">First encounter</CardTitle>
-            <CardDescription>Capture when and where you met.</CardDescription>
+            <CardTitle className="text-xl">
+              First encounter details
+            </CardTitle>
+            <CardDescription>
+              The first encounter is logged automatically. Add details if
+              you&apos;d like.
+            </CardDescription>
           </CardHeader>
           <CardContent className="gap-4 px-0">
             <View className="gap-2">
-              <Text className="text-sm font-medium text-foreground">Date</Text>
+              <Text className="text-sm font-medium text-foreground">
+                Date (optional)
+              </Text>
               <Input
                 accessibilityLabel="Encounter date"
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="numbers-and-punctuation"
                 onChangeText={setEncounterDate}
-                placeholder="YYYY-MM-DD"
+                placeholder="YYYY-MM-DD or leave blank"
                 returnKeyType="next"
                 className="h-12 rounded-xl"
                 value={encounterDate}
@@ -192,7 +201,7 @@ export default function NewDogScreen() {
 
             <View className="gap-2">
               <Text className="text-sm font-medium text-foreground">
-                Location
+                Location (optional)
               </Text>
               <Input
                 accessibilityLabel="Encounter location"
@@ -207,7 +216,7 @@ export default function NewDogScreen() {
 
             <View className="gap-2">
               <Text className="text-sm font-medium text-foreground">
-                Encounter notes
+                Encounter notes (optional)
               </Text>
               <Input
                 accessibilityLabel="Encounter notes"

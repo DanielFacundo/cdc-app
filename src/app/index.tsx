@@ -31,7 +31,15 @@ function getMostRecentEncounterDate(dog: Dog) {
 }
 
 export default function Index() {
-  const { dogs, loading, error } = useDogs();
+  const {
+    dogs,
+    loading,
+    error,
+    stats,
+    statsLoading,
+    statsError,
+    refreshStats,
+  } = useDogs();
   const { signOut } = useAuth();
   const { colorScheme } = useColorScheme();
   const sortedDogs = useMemo(
@@ -43,6 +51,15 @@ export default function Index() {
     [dogs],
   );
   const theme = THEME[colorScheme === "dark" ? "dark" : "light"];
+  const milestoneProgress = stats
+    ? Math.max(
+        0,
+        Math.min(
+          1,
+          stats.encounters / Math.max(1, stats.nextMilestone.target),
+        ),
+      )
+    : 0;
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -54,17 +71,7 @@ export default function Index() {
         ListHeaderComponent={
           <View className="gap-8 pb-8">
             <View className="flex-row items-center justify-between">
-              <View className="flex-1 gap-1">
-                <Text
-                  variant="muted"
-                  className="text-xs font-semibold uppercase tracking-widest"
-                >
-                  A little joy, every day
-                </Text>
-                <Text variant="h3" className="text-3xl">
-                  Hi, friend!
-                </Text>
-              </View>
+              <Text variant="h4">Cute Dog Counter</Text>
               <View className="flex-row items-center gap-2">
                 <Button
                   variant="outline"
@@ -75,13 +82,76 @@ export default function Index() {
                   <Text>Sign out</Text>
                 </Button>
                 <View
-                  className="h-14 w-14 items-center justify-center rounded-full border border-border bg-accent"
+                  className="h-12 w-12 items-center justify-center rounded-full border border-border bg-accent"
                   accessibilityElementsHidden
                 >
                   <Text className="text-2xl">🐾</Text>
                 </View>
               </View>
             </View>
+
+            <Card className="gap-4 rounded-3xl border-border bg-card p-5 shadow-none">
+              <View className="flex-row items-end justify-between">
+                <View className="gap-1">
+                  <Text className="text-6xl font-bold text-foreground">
+                    {stats ? stats.encounters.toLocaleString() : "—"}
+                  </Text>
+                  <Text
+                    variant="muted"
+                    className="text-sm font-semibold uppercase tracking-widest"
+                  >
+                    dog encounters
+                  </Text>
+                </View>
+                {statsLoading ? (
+                  <ActivityIndicator size="small" color={theme.primary} />
+                ) : null}
+              </View>
+
+              {stats ? (
+                <>
+                  <Text className="font-medium text-muted-foreground">
+                    {stats.dogs} dogs · {stats.breeds} breeds
+                  </Text>
+                  <View className="gap-2">
+                    <View className="flex-row items-center justify-between gap-3">
+                      <Text variant="muted">
+                        Next milestone: {stats.nextMilestone.target} encounters
+                      </Text>
+                      <Text variant="muted">
+                        {stats.nextMilestone.remaining} to go
+                      </Text>
+                    </View>
+                    <View className="h-3 overflow-hidden rounded-full bg-muted">
+                      <View
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${milestoneProgress * 100}%` }}
+                      />
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <Text variant="muted">
+                  {statsLoading
+                    ? "Loading your encounter stats..."
+                    : "Encounter stats are unavailable."}
+                </Text>
+              )}
+
+              {statsError ? (
+                <View className="gap-2 rounded-2xl bg-destructive/10 p-3">
+                  <Text className="text-sm text-destructive">{statsError}</Text>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="self-start rounded-full"
+                    onPress={() => void refreshStats()}
+                  >
+                    <Text>Retry stats</Text>
+                  </Button>
+                </View>
+              ) : null}
+            </Card>
 
             {loading ? (
               <View className="flex-row items-center gap-3">
@@ -148,6 +218,37 @@ export default function Index() {
                   <CardDescription className="mt-1">
                     {item.breed ?? "Breed not specified"}
                   </CardDescription>
+                  <View className="mt-3 gap-2">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-sm font-medium text-foreground">
+                        {item.friendship.title}
+                      </Text>
+                      <Text variant="muted" className="text-xs">
+                        Level {item.friendship.level}
+                      </Text>
+                    </View>
+                    <View className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <View
+                        className="h-full rounded-full bg-primary"
+                        style={{
+                          width: `${
+                            item.friendship.nextLevelAt === null
+                              ? 100
+                              : (item.encounterCount /
+                                  item.friendship.nextLevelAt) *
+                                100
+                          }%`,
+                        }}
+                      />
+                    </View>
+                    <Text variant="muted" className="text-xs">
+                      {item.friendship.nextLevelAt === null
+                        ? "Max level!"
+                        : `${
+                            item.friendship.nextLevelAt - item.encounterCount
+                          } more to ${item.friendship.nextTitle}`}
+                    </Text>
+                  </View>
                   <Text variant="muted" className="mt-3 text-xs">
                     Last encounter: {getMostRecentEncounterDate(item)}
                   </Text>

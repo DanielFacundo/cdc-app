@@ -15,6 +15,7 @@ const friendshipLevels = [
 export type Friendship = {
   level: (typeof friendshipLevels)[number]["level"];
   title: (typeof friendshipLevels)[number]["title"];
+  nextTitle: (typeof friendshipLevels)[number]["title"] | null;
   encounterCount: number;
   nextLevelAt: number | null;
   progress: number;
@@ -42,6 +43,7 @@ export function getFriendship(encounterCount: number): Friendship {
   return {
     level: currentLevel.level,
     title: currentLevel.title,
+    nextTitle: nextLevel?.title ?? null,
     encounterCount,
     nextLevelAt: nextLevel?.threshold ?? null,
     progress,

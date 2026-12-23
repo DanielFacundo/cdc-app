@@ -15,6 +15,8 @@ Built with **React Native (Expo)** on the front end and a **TypeScript + Express
 ## Features
 
 - Sign in with Google; each user has their own private dog journal
+- A total dog-encounter counter with progress toward the next milestone
+- Friendship levels and progress for each dog, based on encounter counts
 - Your dogs are sorted by most recently seen
 - Per-dog "Share publicly" setting, off by default; sharing exposes only the dog's name, breed, and last-seen date
 - Community screen with dogs others have shared, newest first, with pull to refresh and load more
@@ -85,6 +87,7 @@ cdc-app/
 | GET    | `/health`              |      | Health check                              |
 | POST   | `/auth/google`         |      | Exchange a Google ID token for an API JWT |
 | GET    | `/auth/me`             | ✓    | Get the signed-in user                    |
+| GET    | `/me/stats`            | ✓    | Get encounter, dog, breed, and milestone totals |
 | GET    | `/dogs`                | ✓    | List your dogs                            |
 | GET    | `/dogs/recent`         | ✓    | Paginated feed of recently seen public dogs |
 | GET    | `/dogs/:id`            | ✓    | Get one of your dogs                      |
@@ -109,6 +112,10 @@ Errors return a consistent shape: `400` for invalid input (with field-level `iss
 **Tokens are stored in the device's secure storage.** The app keeps the JWT in `expo-secure-store` (Android Keystore / iOS Keychain), not plain storage, and any `401` from the API signs the user out.
 
 **Encounters are embedded in the dog document.** Encounters are always read together with their dog and don't grow without bound, so embedding avoids a second collection and a join-like lookup. Adding one uses `$push`, which appends without rewriting the dog.
+
+**Friendship levels are derived from encounter counts.** Dogs reach New Friend, Familiar Face, Acquaintance, Pal, Buddy, Good Buddy, Close Friend, Best Bud, Soulmate, and Family at 1, 2, 4, 7, 10, 15, 20, 35, 50, and 100 encounters; level and progress are computed, never stored.
+
+**Stats are aggregated from current dog records per request.** They are not stored as counters, so totals stay accurate when dogs or encounters are edited or deleted.
 
 **`lastSeenAt` is denormalized for the public feed.** It is updated when encounters are created or replaced, allowing the public feed to sort and paginate efficiently without sorting each dog's embedded encounter array.
 

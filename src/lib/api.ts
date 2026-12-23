@@ -1,4 +1,9 @@
-import type { Dog, Encounter, RecentDogsPage } from "../types/dog";
+import type {
+  Dog,
+  Encounter,
+  RecentDogsPage,
+  UserStats,
+} from "../types/dog";
 import type { User } from "../types/user";
 import { getStoredToken } from "./authStorage";
 
@@ -11,7 +16,14 @@ export type GoogleSignInResponse = {
 
 export type CreateDogInput = Omit<
   Dog,
-  "_id" | "createdAt" | "updatedAt" | "encounters" | "isPublic" | "lastSeenAt"
+  | "_id"
+  | "createdAt"
+  | "updatedAt"
+  | "encounters"
+  | "encounterCount"
+  | "friendship"
+  | "isPublic"
+  | "lastSeenAt"
 > & {
   isPublic?: boolean;
   encounters?: NewEncounter[];
@@ -148,6 +160,10 @@ async function requestJson<T>(
 
 export function getDogs() {
   return requestJson<Dog[]>("/dogs");
+}
+
+export function getStats() {
+  return requestJson<UserStats>("/me/stats");
 }
 
 export function getRecentDogs(before?: string, limit = 20) {

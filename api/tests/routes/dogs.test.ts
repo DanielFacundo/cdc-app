@@ -45,6 +45,7 @@ describe("POST /dogs", () => {
     expect(response.body.friendship).toEqual({
       level: 4,
       title: "Pal",
+      nextTitle: "Buddy",
       encounterCount: 7,
       nextLevelAt: 10,
       progress: 0,

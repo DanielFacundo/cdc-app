@@ -9,7 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { Link, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlatList, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../../context/DogsContext";
@@ -22,7 +22,7 @@ import {
 
 export default function DogDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { dogs, addEncounter, updateDog } = useDogs();
+  const { dogs, addEncounter, updateDog, stats, refreshStats } = useDogs();
   const dog = dogs.find((item) => item._id === id);
   const [encounterDate, setEncounterDate] = useState(() =>
     getLocalDateInputValue(new Date()),
@@ -37,12 +37,34 @@ export default function DogDetailsScreen() {
   } | null>(null);
   const [sharingError, setSharingError] = useState<string>();
   const [savingSharing, setSavingSharing] = useState(false);
+  const [feedback, setFeedback] = useState<string[] | null>(null);
+  const feedbackTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isPublic =
     dog && sharingOverride?.dogId === dog._id
       ? sharingOverride.value !== dog.isPublic
         ? sharingOverride.value
         : dog.isPublic
       : (dog?.isPublic ?? false);
+
+  useEffect(
+    () => () => {
+      if (feedbackTimeout.current) {
+        clearTimeout(feedbackTimeout.current);
+      }
+    },
+    [],
+  );
+
+  const showFeedback = (messages: string[]) => {
+    if (feedbackTimeout.current) {
+      clearTimeout(feedbackTimeout.current);
+    }
+    setFeedback(messages);
+    feedbackTimeout.current = setTimeout(() => {
+      setFeedback(null);
+      feedbackTimeout.current = null;
+    }, 4500);
+  };
 
   const handleSharingToggle = async (nextValue: boolean) => {
     if (!dog || savingSharing || nextValue === dog.isPublic) {
@@ -102,9 +124,30 @@ export default function DogDetailsScreen() {
     }
 
     setError(undefined);
+    setFeedback(null);
     setSaving(true);
     try {
-      await addEncounter(dog._id, encounter);
+      const statsBeforeEncounter = stats ?? (await refreshStats());
+      const updatedDog = await addEncounter(dog._id, encounter);
+      const messages: string[] = [];
+      if (
+        updatedDog &&
+        updatedDog.friendship.level > dog.friendship.level
+      ) {
+        messages.push(`${dog.name} is now your ${updatedDog.friendship.title}!`);
+      }
+      if (
+        statsBeforeEncounter &&
+        statsBeforeEncounter.nextMilestone.target ===
+          statsBeforeEncounter.encounters + 1
+      ) {
+        messages.push(
+          `Milestone: ${statsBeforeEncounter.nextMilestone.target} encounters!`,
+        );
+      }
+      if (messages.length > 0) {
+        showFeedback(messages);
+      }
       setEncounterDate(getLocalDateInputValue(new Date()));
       setLocation("");
       setEncounterNotes("");
@@ -122,6 +165,20 @@ export default function DogDetailsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
+      {feedback ? (
+        <View className="absolute left-5 right-5 top-2 z-10">
+          <Card className="gap-1 rounded-2xl border-0 bg-primary p-4 shadow-lg">
+            {feedback.map((message) => (
+              <Text
+                key={message}
+                className="font-semibold text-primary-foreground"
+              >
+                {message}
+              </Text>
+            ))}
+          </Card>
+        </View>
+      ) : null}
       <FlatList<Encounter>
         className="flex-1"
         contentContainerClassName="grow px-5 pb-8 pt-6"
@@ -172,6 +229,40 @@ export default function DogDetailsScreen() {
               {sharingError ? (
                 <Text className="text-sm text-destructive">{sharingError}</Text>
               ) : null}
+            </Card>
+
+            <Card className="gap-4 rounded-3xl border-border bg-card p-5 shadow-none">
+              <View className="flex-row items-center justify-between gap-4">
+                <View className="gap-1">
+                  <CardTitle className="text-xl">
+                    {dog.friendship.title}
+                  </CardTitle>
+                  <CardDescription>
+                    Level {dog.friendship.level} · {dog.encounterCount}{" "}
+                    encounters
+                  </CardDescription>
+                </View>
+              </View>
+              <View className="h-3 overflow-hidden rounded-full bg-muted">
+                <View
+                  className="h-full rounded-full bg-primary"
+                  style={{
+                    width: `${
+                      dog.friendship.nextLevelAt === null
+                        ? 100
+                        : (dog.encounterCount / dog.friendship.nextLevelAt) *
+                          100
+                    }%`,
+                  }}
+                />
+              </View>
+              <Text variant="muted">
+                {dog.friendship.nextLevelAt === null
+                  ? "Max level!"
+                  : `${
+                      dog.friendship.nextLevelAt - dog.encounterCount
+                    } more to ${dog.friendship.nextTitle}`}
+              </Text>
             </Card>
 
             <Card className="gap-5 rounded-3xl border-border bg-card p-5 shadow-none">
