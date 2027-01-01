@@ -6,16 +6,18 @@ import { useColorScheme } from "nativewind";
 import { ActivityIndicator, View } from "react-native";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { DogsProvider } from "../context/DogsContext";
-import { NAV_THEME } from "../lib/theme";
+import { NAV_THEME, THEME } from "../lib/theme";
 
 function AppStack() {
   const { status } = useAuth();
+  const { colorScheme } = useColorScheme();
+  const theme = THEME[colorScheme === "dark" ? "dark" : "light"];
   return (
     <DogsProvider>
       <>
         {status === "loading" ? (
           <View className="flex-1 items-center justify-center bg-background">
-            <ActivityIndicator />
+            <ActivityIndicator color={theme.link} />
           </View>
         ) : (
           <Stack>

@@ -68,7 +68,14 @@ const ARIA_LEVEL: Partial<Record<TextVariant, string>> = {
   h4: "4",
 };
 
-const TextClassContext = React.createContext<string | undefined>(undefined);
+type TextClassContextValue = {
+  className: string;
+  mutedVariantWins?: boolean;
+};
+
+const TextClassContext = React.createContext<
+  TextClassContextValue | undefined
+>(undefined);
 
 function Text({
   className,
@@ -82,9 +89,16 @@ function Text({
   }) {
   const textClass = React.useContext(TextClassContext);
   const Component = asChild ? Slot : RNText;
+  const variantClass = textVariants({ variant });
+  const mutedVariantWins =
+    variant === "muted" && textClass?.mutedVariantWins;
   return (
     <Component
-      className={cn(textVariants({ variant }), textClass, className)}
+      className={cn(
+        mutedVariantWins ? textClass.className : variantClass,
+        mutedVariantWins ? variantClass : textClass?.className,
+        className,
+      )}
       role={variant ? ROLE[variant] : undefined}
       aria-level={variant ? ARIA_LEVEL[variant] : undefined}
       {...props}

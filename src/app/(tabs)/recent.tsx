@@ -150,7 +150,7 @@ export default function RecentDogsScreen() {
 
   const emptyComponent = loading || refreshing ? (
     <View className="items-center gap-3 py-12">
-      <ActivityIndicator color={theme.primary} />
+      <ActivityIndicator color={theme.link} />
       <Text variant="muted">Loading Community...</Text>
     </View>
   ) : error ? (
@@ -218,7 +218,7 @@ export default function RecentDogsScreen() {
         ListFooterComponent={
           loadingMore ? (
             <View className="items-center py-6">
-              <ActivityIndicator color={theme.primary} />
+              <ActivityIndicator color={theme.link} />
             </View>
           ) : undefined
         }

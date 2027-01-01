@@ -3,8 +3,10 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { getBreeds } from "@/lib/api";
+import { THEME } from "@/lib/theme";
 import type { Breed, BreedCatalog, BreedGroup } from "@/types/breed";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useColorScheme } from "nativewind";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -38,6 +40,8 @@ const GROUP_ORDER: BreedGroup[] = [
 ];
 
 export function BreedPicker({ value, onChange }: Props) {
+  const { colorScheme } = useColorScheme();
+  const theme = THEME[colorScheme === "dark" ? "dark" : "light"];
   const [visible, setVisible] = useState(false);
   const [catalog, setCatalog] = useState<BreedCatalog | null>(null);
   const [loading, setLoading] = useState(false);
@@ -197,7 +201,7 @@ export function BreedPicker({ value, onChange }: Props) {
                       onPress={() => selectBreed(breed.id)}
                       className="rounded-full border border-primary bg-primary/10 px-3 py-2 active:opacity-60"
                     >
-                      <Text className="text-sm font-medium text-primary">
+                      <Text className="text-sm font-medium text-link">
                         {breed.name} ×
                       </Text>
                     </Pressable>
@@ -207,7 +211,7 @@ export function BreedPicker({ value, onChange }: Props) {
 
               {loading ? (
                 <View className="flex-1 items-center justify-center gap-3">
-                  <ActivityIndicator />
+                  <ActivityIndicator color={theme.link} />
                   <Text variant="muted">Loading breeds...</Text>
                 </View>
               ) : error ? (
@@ -305,7 +309,7 @@ function BreedOptionRow({
         accessibilityElementsHidden
         className={
           selected
-            ? "font-bold text-primary"
+            ? "font-bold text-link"
             : "text-muted-foreground"
         }
       >
