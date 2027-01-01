@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from "express";
 import mongoose from "mongoose";
 import { ZodError } from "zod";
+import { PhotoUploadsNotConfiguredError } from "../services/cloudinary";
 
 function isMalformedJson(error: unknown) {
   return (
@@ -30,6 +31,13 @@ export const errorHandler: ErrorRequestHandler = (
         path: issue.path.join("."),
         message: issue.message,
       })),
+    });
+    return;
+  }
+
+  if (error instanceof PhotoUploadsNotConfiguredError) {
+    response.status(503).json({
+      error: "Photo uploads are not configured.",
     });
     return;
   }

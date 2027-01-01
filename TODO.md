@@ -4,5 +4,7 @@
 - [x] src/lib/api.ts: send the signed-in user's bearer token with dog API requests (completed while: implementing Phase 3 authentication)
 - [ ] .env: configure `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`; Expo currently reports `EXPO_PUBLIC_GOOGLE_CLIENT_IDS` instead (found while: implementing Phase 3 authentication)
 - [ ] app.json: configure the Original Google Sign-In iOS URL scheme before enabling iOS sign-in without Firebase (found while: implementing Phase 3 authentication)
+- [ ] api dependencies: review and update the Mongoose version reported by npm audit after checking compatibility (found while: adding Cloudinary dog photo API)
+- [ ] src/app: add photo selection, signed direct upload, and dog photo display (found while: adding Cloudinary dog photo API)
 - [x] api/data: migrate existing free-text `breed` values to `breedIds`; development/test dogs are deleted instead of migrated (completed while: implementing the breed collection app)
 - [x] src/app: replace free-text breed entry with catalog ids and render the API `breeds` response (completed while: implementing the breed collection app)

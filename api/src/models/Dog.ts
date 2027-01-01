@@ -1,6 +1,8 @@
 import mongoose, { Schema } from "mongoose";
 import { getBreed } from "../domain/breeds";
 import { getFriendship } from "../domain/friendship";
+import { getPhotoUrls } from "../services/cloudinary";
+import type { PhotoAsset } from "../services/cloudinary";
 
 const encounterSchema = new Schema(
   {
@@ -18,6 +20,20 @@ const encounterSchema = new Schema(
     },
   },
   { _id: true },
+);
+
+const photoAssetSchema = new Schema<PhotoAsset>(
+  {
+    publicId: {
+      type: String,
+      required: true,
+    },
+    version: {
+      type: Number,
+      required: true,
+    },
+  },
+  { _id: false },
 );
 
 const dogSchema = new Schema(
@@ -45,6 +61,7 @@ const dogSchema = new Schema(
       type: String,
       trim: true,
     },
+    photoAsset: { type: photoAssetSchema, default: undefined },
     encounters: {
       type: [encounterSchema],
       default: [],
@@ -56,7 +73,13 @@ const dogSchema = new Schema(
   },
   {
     timestamps: true,
-    toJSON: { virtuals: true },
+    toJSON: {
+      virtuals: true,
+      transform(_document, value) {
+        delete value.photoAsset;
+        return value;
+      },
+    },
   },
 );
 
@@ -77,6 +100,16 @@ dogSchema.virtual("breeds").get(function () {
   });
 });
 
-const Dog = mongoose.model("Dog", dogSchema);
+dogSchema.virtual("photo").get(function () {
+  return this.photoAsset
+    ? getPhotoUrls(this.photoAsset.publicId, this.photoAsset.version)
+    : null;
+});
+
+type DogRecord = mongoose.InferSchemaType<typeof dogSchema> & {
+  photoAsset?: PhotoAsset;
+};
+
+const Dog = mongoose.model<DogRecord>("Dog", dogSchema);
 
 export default Dog;

@@ -1,5 +1,8 @@
 process.env.JWT_SECRET = "test-jwt-secret";
 process.env.GOOGLE_CLIENT_IDS = "test-client-id";
+process.env.CLOUDINARY_CLOUD_NAME = "test-cloud";
+process.env.CLOUDINARY_API_KEY = "test-cloudinary-api-key";
+process.env.CLOUDINARY_API_SECRET = "test-cloudinary-api-secret";
 
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";

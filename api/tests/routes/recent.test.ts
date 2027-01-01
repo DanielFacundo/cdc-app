@@ -250,8 +250,10 @@ describe("GET /dogs/recent", () => {
         "lastSeenAt",
         "name",
         "owner",
+        "photo",
       ].sort(),
     );
+    expect(item.photo).toBeNull();
     expect(response.body.items[1].breeds).toEqual([
       { id: "collie", name: "Collie" },
     ]);
