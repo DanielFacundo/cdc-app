@@ -3,6 +3,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { THEME } from "@/lib/theme";
 import { Link } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import { useMemo } from "react";
 import {
   ActivityIndicator,
@@ -89,43 +90,58 @@ export default function Index() {
                 >
                   <Text>Sign out</Text>
                 </Button>
-                <View
-                  className="h-12 w-12 items-center justify-center rounded-full border border-border bg-accent"
-                  accessibilityElementsHidden
-                >
-                  <Text className="text-2xl">🐾</Text>
-                </View>
               </View>
             </View>
 
-            <Card className="gap-4 rounded-3xl border-border bg-card p-5 shadow-none">
+            <Card className="relative gap-4 overflow-hidden rounded-3xl border-0 bg-primary p-5 shadow-none">
+              <SymbolView
+                name={{
+                  ios: "pawprint.fill",
+                  android: "pets",
+                  web: "pets",
+                }}
+                tintColor={theme.primaryForeground}
+                size={136}
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                style={{
+                  position: "absolute",
+                  right: -24,
+                  top: -28,
+                  opacity: 0.12,
+                }}
+              />
               <View className="flex-row items-end justify-between">
-                <View className="gap-1">
-                  <Text className="text-6xl font-bold text-foreground">
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text
+                    className="text-7xl font-bold text-primary-foreground"
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
                     {stats ? stats.encounters.toLocaleString() : "—"}
                   </Text>
                   <Text
                     variant="muted"
-                    className="text-sm font-semibold uppercase tracking-widest"
+                    className="text-sm font-semibold uppercase tracking-widest text-primary-foreground/80"
                   >
-                    {stats
-                      ? formatCount(
-                          stats.encounters,
-                          "dog encounter",
-                          "dog encounters",
-                        )
+                    {stats?.encounters === 1
+                      ? "dog encounter"
                       : "dog encounters"}
                   </Text>
                 </View>
                 {statsLoading ? (
-                  <ActivityIndicator size="small" color={theme.primary} />
+                  <ActivityIndicator
+                    size="small"
+                    color={theme.primaryForeground}
+                  />
                 ) : null}
               </View>
 
               {stats ? (
                 <>
                   <View className="flex-row items-center gap-1">
-                    <Text className="font-medium text-muted-foreground">
+                    <Text className="font-medium text-primary-foreground/80">
                       {formatCount(stats.dogs, "dog", "dogs")} ·
                     </Text>
                     <Link href="/collection" asChild>
@@ -134,7 +150,7 @@ export default function Index() {
                         accessibilityLabel={`${formatCount(stats.breeds, "breed", "breeds")}. Open breed collection.`}
                         className="rounded-sm active:opacity-60"
                       >
-                        <Text className="font-medium text-primary underline">
+                        <Text className="font-medium text-primary-foreground underline">
                           {formatCount(stats.breeds, "breed", "breeds")}
                         </Text>
                       </Pressable>
@@ -142,7 +158,10 @@ export default function Index() {
                   </View>
                   <View className="gap-2">
                     <View className="flex-row items-center justify-between gap-3">
-                      <Text variant="muted">
+                      <Text
+                        variant="muted"
+                        className="text-primary-foreground/80"
+                      >
                         Next milestone:{" "}
                         {formatCount(
                           stats.nextMilestone.target,
@@ -150,20 +169,23 @@ export default function Index() {
                           "encounters",
                         )}
                       </Text>
-                      <Text variant="muted">
+                      <Text
+                        variant="muted"
+                        className="text-primary-foreground/80"
+                      >
                         {stats.nextMilestone.remaining} to go
                       </Text>
                     </View>
-                    <View className="h-3 overflow-hidden rounded-full bg-muted">
+                    <View className="h-3 overflow-hidden rounded-full bg-primary-foreground/25">
                       <View
-                        className="h-full rounded-full bg-primary"
+                        className="h-full rounded-full bg-primary-foreground"
                         style={{ width: `${milestoneProgress * 100}%` }}
                       />
                     </View>
                   </View>
                 </>
               ) : (
-                <Text variant="muted">
+                <Text variant="muted" className="text-primary-foreground/80">
                   {statsLoading
                     ? "Loading your encounter stats..."
                     : "Encounter stats are unavailable."}
@@ -171,15 +193,19 @@ export default function Index() {
               )}
 
               {statsError ? (
-                <View className="gap-2 rounded-2xl bg-destructive/10 p-3">
-                  <Text className="text-sm text-destructive">{statsError}</Text>
+                <View className="gap-2 rounded-2xl bg-primary-foreground/10 p-3">
+                  <Text className="text-sm text-primary-foreground">
+                    {statsError}
+                  </Text>
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     className="self-start rounded-full"
                     onPress={() => void refreshStats()}
                   >
-                    <Text>Retry stats</Text>
+                    <Text className="text-primary-foreground">
+                      Retry stats
+                    </Text>
                   </Button>
                 </View>
               ) : null}
@@ -187,7 +213,7 @@ export default function Index() {
 
             {loading ? (
               <View className="flex-row items-center gap-3">
-                <ActivityIndicator size="small" color={theme.primary} />
+                <ActivityIndicator size="small" color={theme.link} />
                 <Text variant="muted">Finding your furry friends...</Text>
               </View>
             ) : null}
@@ -198,20 +224,13 @@ export default function Index() {
               </Card>
             ) : null}
 
-            <View className="gap-3">
-              <View className="gap-1">
-                <Text variant="h4">Your dogs</Text>
-                <Text variant="muted">
-                  Your favorite faces, all in one place
-                </Text>
-              </View>
-              <View className="flex-row flex-wrap items-center gap-2">
-                <Link href="/dog/new" asChild>
-                  <Button size="sm" className="rounded-full px-4">
-                    <Text>Add dog</Text>
-                  </Button>
-                </Link>
-              </View>
+            <View className="flex-row items-center justify-between gap-3">
+              <Text variant="h4">Your dogs</Text>
+              <Link href="/dog/new" asChild>
+                <Button size="sm" className="rounded-full px-4">
+                  <Text>Add dog</Text>
+                </Button>
+              </Link>
             </View>
           </View>
         }
@@ -228,61 +247,70 @@ export default function Index() {
             </Card>
           )
         }
-        ItemSeparatorComponent={() => <View className="h-4" />}
+        ItemSeparatorComponent={() => <View className="h-3" />}
         renderItem={({ item }) => (
           <Link
             href={{ pathname: "/dog/[id]", params: { id: item._id } }}
             asChild
           >
             <Pressable className="active:opacity-80" accessibilityRole="button">
-              <Card className="flex-row items-center gap-4 rounded-3xl border-border bg-card p-5 shadow-none">
-                <View className="flex-1">
-                  <CardTitle className="text-lg">{item.name}</CardTitle>
-                  <CardDescription className="mt-1">
+              <Card className="flex-row items-start gap-3 rounded-3xl border-border bg-card p-4 shadow-none">
+                <View className="h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent">
+                  <Text className="text-xl font-semibold text-accent-foreground">
+                    {item.name.trim().charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+                <View className="min-w-0 flex-1 gap-2">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <CardTitle
+                      className="min-w-0 flex-1 text-base"
+                      numberOfLines={1}
+                    >
+                      {item.name}
+                    </CardTitle>
+                    <Text
+                      variant="muted"
+                      className="shrink-0 text-xs"
+                      numberOfLines={1}
+                    >
+                      Level {item.friendship.level}
+                    </Text>
+                  </View>
+                  <CardDescription className="text-sm leading-5">
                     {formatBreeds(item.breeds)}
                   </CardDescription>
-                  <View className="mt-3 gap-2">
-                    <View className="flex-row items-center justify-between">
-                      <Text className="text-sm font-medium text-foreground">
-                        {item.friendship.title}
-                      </Text>
-                      <Text variant="muted" className="text-xs">
-                        Level {item.friendship.level}
-                      </Text>
-                    </View>
-                    <View className="h-1.5 overflow-hidden rounded-full bg-muted">
-                      <View
-                        className="h-full rounded-full bg-primary"
-                        style={{
-                          width: `${
-                            item.friendship.nextLevelAt === null
-                              ? 100
-                              : (item.encounterCount /
-                                  item.friendship.nextLevelAt) *
-                                100
-                          }%`,
-                        }}
-                      />
-                    </View>
-                    <Text variant="muted" className="text-xs">
+                  <View className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <View
+                      className="h-full rounded-full bg-primary"
+                      style={{
+                        width: `${
+                          item.friendship.nextLevelAt === null
+                            ? 100
+                            : (item.encounterCount /
+                                item.friendship.nextLevelAt) *
+                              100
+                        }%`,
+                      }}
+                    />
+                  </View>
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text
+                      className="min-w-0 flex-1 text-xs font-medium text-foreground"
+                      numberOfLines={1}
+                    >
                       {item.friendship.nextLevelAt === null
-                        ? "Max level!"
-                        : `${
+                        ? `${item.friendship.title} · Max level!`
+                        : `${item.friendship.title} · ${
                             item.friendship.nextLevelAt - item.encounterCount
                           } more to ${item.friendship.nextTitle}`}
                     </Text>
+                    <Text
+                      className="shrink-0 text-right text-xs text-muted-foreground"
+                      numberOfLines={1}
+                    >
+                      {getMostRecentEncounterDate(item)}
+                    </Text>
                   </View>
-                  <Text variant="muted" className="mt-3 text-xs">
-                    Last encounter: {getMostRecentEncounterDate(item)}
-                  </Text>
-                </View>
-                <View className="h-10 w-10 items-center justify-center rounded-full bg-accent">
-                  <Text
-                    className="text-xl text-accent-foreground"
-                    accessibilityElementsHidden
-                  >
-                    {">"}
-                  </Text>
                 </View>
               </Card>
             </Pressable>

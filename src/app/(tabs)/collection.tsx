@@ -123,7 +123,7 @@ export default function BreedCollectionScreen() {
 
   const emptyComponent = loading ? (
     <View className="items-center gap-3 py-12">
-      <ActivityIndicator color={theme.primary} />
+      <ActivityIndicator color={theme.link} />
       <Text variant="muted">Loading breed collection...</Text>
     </View>
   ) : error ? (
@@ -268,7 +268,7 @@ export default function BreedCollectionScreen() {
                 }`}
                 className={`flex-1 gap-2 rounded-2xl border p-4 shadow-none ${
                   item.discovered
-                    ? "border-primary bg-card"
+                    ? "border-link bg-card"
                     : "border-border bg-transparent"
                 }`}
               >
@@ -276,7 +276,7 @@ export default function BreedCollectionScreen() {
                   {item.discovered ? (
                     <Text
                       accessibilityElementsHidden
-                      className="font-bold text-primary"
+                      className="font-bold text-link"
                     >
                       ✓
                     </Text>
