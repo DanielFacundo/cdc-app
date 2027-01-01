@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
+import { BreedPicker } from "@/components/BreedPicker";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Switch, View } from "react-native";
@@ -21,7 +22,7 @@ import type { CreateDogInput, NewEncounter } from "../../lib/api";
 export default function NewDogScreen() {
   const { addDog } = useDogs();
   const [name, setName] = useState("");
-  const [breed, setBreed] = useState("");
+  const [breedIds, setBreedIds] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const [encounterDate, setEncounterDate] = useState("");
@@ -70,10 +71,9 @@ export default function NewDogScreen() {
       dog.encounters = [encounter];
     }
 
-    const trimmedBreed = breed.trim();
     const trimmedNotes = notes.trim();
-    if (trimmedBreed) {
-      dog.breed = trimmedBreed;
+    if (breedIds.length > 0) {
+      dog.breedIds = breedIds;
     }
     if (trimmedNotes) {
       dog.notes = trimmedNotes;
@@ -127,16 +127,10 @@ export default function NewDogScreen() {
             </View>
 
             <View className="gap-2">
-              <Text className="text-sm font-medium text-foreground">Breed</Text>
-              <Input
-                accessibilityLabel="Breed"
-                autoCapitalize="words"
-                onChangeText={setBreed}
-                placeholder="e.g. Labrador Retriever"
-                returnKeyType="next"
-                className="h-12 rounded-xl"
-                value={breed}
-              />
+              <Text className="text-sm font-medium text-foreground">
+                Breed (optional)
+              </Text>
+              <BreedPicker value={breedIds} onChange={setBreedIds} />
             </View>
 
             <View className="gap-2">

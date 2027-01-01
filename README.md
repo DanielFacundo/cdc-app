@@ -20,6 +20,7 @@ Built with **React Native (Expo)** on the front end and a **TypeScript + Express
 - Your dogs are sorted by most recently seen
 - Per-dog "Share publicly" setting, off by default; sharing exposes only the dog's name, breed, and last-seen date
 - Community screen with dogs others have shared, newest first, with pull to refresh and load more
+- Breed picker with optional breed selection and a collection tracking breeds discovered
 - Log dogs with name, breed, and notes
 - Record encounters (date, location, notes) and see each dog's history
 - Light and dark themes

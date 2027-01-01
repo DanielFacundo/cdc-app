@@ -15,6 +15,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../context/DogsContext";
 import { useAuth } from "../context/AuthContext";
 import type { Dog, Encounter } from "../types/dog";
+import { formatBreeds } from "../utils/breeds";
+
+function formatCount(count: number, singular: string, plural: string) {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
 
 function getMostRecentEncounterDate(dog: Dog) {
   const mostRecentEncounter = dog.encounters.reduce<Encounter | undefined>(
@@ -100,7 +105,13 @@ export default function Index() {
                     variant="muted"
                     className="text-sm font-semibold uppercase tracking-widest"
                   >
-                    dog encounters
+                    {stats
+                      ? formatCount(
+                          stats.encounters,
+                          "dog encounter",
+                          "dog encounters",
+                        )
+                      : "dog encounters"}
                   </Text>
                 </View>
                 {statsLoading ? (
@@ -110,13 +121,31 @@ export default function Index() {
 
               {stats ? (
                 <>
-                  <Text className="font-medium text-muted-foreground">
-                    {stats.dogs} dogs · {stats.breeds} breeds
-                  </Text>
+                  <View className="flex-row items-center gap-1">
+                    <Text className="font-medium text-muted-foreground">
+                      {formatCount(stats.dogs, "dog", "dogs")} ·
+                    </Text>
+                    <Link href="/collection" asChild>
+                      <Pressable
+                        accessibilityRole="link"
+                        accessibilityLabel={`${formatCount(stats.breeds, "breed", "breeds")}. Open breed collection.`}
+                        className="rounded-sm active:opacity-60"
+                      >
+                        <Text className="font-medium text-primary underline">
+                          {formatCount(stats.breeds, "breed", "breeds")}
+                        </Text>
+                      </Pressable>
+                    </Link>
+                  </View>
                   <View className="gap-2">
                     <View className="flex-row items-center justify-between gap-3">
                       <Text variant="muted">
-                        Next milestone: {stats.nextMilestone.target} encounters
+                        Next milestone:{" "}
+                        {formatCount(
+                          stats.nextMilestone.target,
+                          "encounter",
+                          "encounters",
+                        )}
                       </Text>
                       <Text variant="muted">
                         {stats.nextMilestone.remaining} to go
@@ -183,6 +212,15 @@ export default function Index() {
                     <Text>Community</Text>
                   </Button>
                 </Link>
+                <Link href="/collection" asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full px-3"
+                  >
+                    <Text>Breeds</Text>
+                  </Button>
+                </Link>
                 <Link href="/dog/new" asChild>
                   <Button size="sm" className="rounded-full px-4">
                     <Text>Add dog</Text>
@@ -216,7 +254,7 @@ export default function Index() {
                 <View className="flex-1">
                   <CardTitle className="text-lg">{item.name}</CardTitle>
                   <CardDescription className="mt-1">
-                    {item.breed ?? "Breed not specified"}
+                    {formatBreeds(item.breeds)}
                   </CardDescription>
                   <View className="mt-3 gap-2">
                     <View className="flex-row items-center justify-between">
