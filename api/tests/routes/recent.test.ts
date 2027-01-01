@@ -168,7 +168,7 @@ describe("GET /dogs/recent", () => {
     await Dog.create({
       owner: firstUser.user._id,
       name: "Alice's Dog",
-      breed: "Collie",
+      breedIds: ["collie"],
       notes: "private dog notes",
       isPublic: true,
       lastSeenAt: olderDate,
@@ -220,6 +220,7 @@ describe("GET /dogs/recent", () => {
       name: "Bob's Dog",
       lastSeenAt: newerDate.toISOString(),
       encounterCount: 1,
+      breeds: [],
       friendship: {
         level: 1,
         title: "New Friend",
@@ -232,6 +233,7 @@ describe("GET /dogs/recent", () => {
     for (const field of [
       "notes",
       "encounters",
+      "breedIds",
       "email",
       "picture",
       "googleId",
@@ -240,8 +242,19 @@ describe("GET /dogs/recent", () => {
     }
     expect(item.owner).not.toHaveProperty("_id");
     expect(Object.keys(item).sort()).toEqual(
-      ["_id", "encounterCount", "friendship", "lastSeenAt", "name", "owner"].sort(),
+      [
+        "_id",
+        "breeds",
+        "encounterCount",
+        "friendship",
+        "lastSeenAt",
+        "name",
+        "owner",
+      ].sort(),
     );
+    expect(response.body.items[1].breeds).toEqual([
+      { id: "collie", name: "Collie" },
+    ]);
     expect(response.body.items[2].owner).toEqual({ firstName: "Someone" });
   });
 

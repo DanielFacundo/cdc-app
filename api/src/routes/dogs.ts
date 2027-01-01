@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
+import { getBreed, isValidBreedId, MIXED_UNKNOWN } from "../domain/breeds";
 import { getFriendship } from "../domain/friendship";
 import { getUserId, requireAuth } from "../middleware/requireAuth";
 import Dog from "../models/Dog";
@@ -15,7 +16,7 @@ type RecentDogsCursor = {
 type RecentDogRow = {
   _id: mongoose.Types.ObjectId;
   name: string;
-  breed?: string;
+  breedIds?: string[];
   lastSeenAt: Date;
   encounterCount: number;
   owner: mongoose.Types.ObjectId;
@@ -29,9 +30,39 @@ const encounterSchema = z.object({
   notes: z.string().trim().optional(),
 });
 
+const breedIdsSchema = z
+  .array(z.string())
+  .min(1, "Select at least one breed.")
+  .max(2, "A dog can have at most two breeds.")
+  .superRefine((breedIds, context) => {
+    breedIds.forEach((id, index) => {
+      if (!isValidBreedId(id)) {
+        context.addIssue({
+          code: "custom",
+          path: [index],
+          message: `Unknown breed id: ${id}.`,
+        });
+      }
+    });
+
+    if (new Set(breedIds).size !== breedIds.length) {
+      context.addIssue({
+        code: "custom",
+        message: "Breed ids must not contain duplicates.",
+      });
+    }
+
+    if (breedIds.includes(MIXED_UNKNOWN.id) && breedIds.length > 1) {
+      context.addIssue({
+        code: "custom",
+        message: "Mixed / unknown must be selected by itself.",
+      });
+    }
+  });
+
 const createDogSchema = z.object({
   name: z.string().trim().min(1),
-  breed: z.string().trim().optional(),
+  breedIds: breedIdsSchema.optional(),
   notes: z.string().trim().optional(),
   isPublic: z.boolean().optional(),
   encounters: z.array(encounterSchema).optional().default([]),
@@ -40,7 +71,7 @@ const createDogSchema = z.object({
 const updateDogSchema = z
   .object({
     name: z.string().trim().min(1).optional(),
-    breed: z.string().trim().optional(),
+    breedIds: breedIdsSchema.optional(),
     notes: z.string().trim().optional(),
     isPublic: z.boolean().optional(),
     encounters: z
@@ -169,7 +200,7 @@ router.get(
         $project: {
           _id: 1,
           name: 1,
-          breed: 1,
+          breedIds: 1,
           lastSeenAt: 1,
           owner: 1,
           encounterCount: {
@@ -189,14 +220,19 @@ router.get(
     const ownerNames = new Map(
       owners.map((owner) => [String(owner._id), getFirstName(owner.name)]),
     );
-      const items = page.map(({ owner, ...dog }) => {
-        const { encounterCount } = dog;
-        return {
-          ...dog,
-          friendship: getFriendship(encounterCount),
-          owner: { firstName: ownerNames.get(String(owner)) ?? "Someone" },
-        };
+    const items = page.map(({ owner, breedIds, ...dog }) => {
+      const { encounterCount } = dog;
+      const breeds = (breedIds ?? []).flatMap((id) => {
+        const breed = getBreed(id);
+        return breed ? [{ id: breed.id, name: breed.name }] : [];
       });
+      return {
+        ...dog,
+        breeds,
+        friendship: getFriendship(encounterCount),
+        owner: { firstName: ownerNames.get(String(owner)) ?? "Someone" },
+      };
+    });
 
     response.json({
       items,

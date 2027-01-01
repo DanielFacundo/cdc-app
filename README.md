@@ -82,22 +82,24 @@ cdc-app/
 
 ## API
 
-| Method | Route                  | Auth | Description                               |
-| ------ | ---------------------- | ---- | ----------------------------------------- |
-| GET    | `/health`              |      | Health check                              |
-| POST   | `/auth/google`         |      | Exchange a Google ID token for an API JWT |
-| GET    | `/auth/me`             | ✓    | Get the signed-in user                    |
+| Method | Route                  | Auth | Description                                     |
+| ------ | ---------------------- | ---- | ----------------------------------------------- |
+| GET    | `/health`              |      | Health check                                    |
+| POST   | `/auth/google`         |      | Exchange a Google ID token for an API JWT       |
+| GET    | `/auth/me`             | ✓    | Get the signed-in user                          |
+| GET    | `/breeds`              | ✓    | Get the breed catalog and mixed/unknown option  |
 | GET    | `/me/stats`            | ✓    | Get encounter, dog, breed, and milestone totals |
-| GET    | `/dogs`                | ✓    | List your dogs                            |
-| GET    | `/dogs/recent`         | ✓    | Paginated feed of recently seen public dogs |
-| GET    | `/dogs/:id`            | ✓    | Get one of your dogs                      |
-| POST   | `/dogs`                | ✓    | Create a dog (optionally with encounters) |
-| PATCH  | `/dogs/:id`            | ✓    | Update dog details or sharing             |
-| DELETE | `/dogs/:id`            | ✓    | Delete a dog                              |
-| POST   | `/dogs/:id/encounters` | ✓    | Add an encounter to a dog                 |
+| GET    | `/me/collection`       | ✓    | Get breed discovery progress                    |
+| GET    | `/dogs`                | ✓    | List your dogs                                  |
+| GET    | `/dogs/recent`         | ✓    | Paginated feed of recently seen public dogs     |
+| GET    | `/dogs/:id`            | ✓    | Get one of your dogs                            |
+| POST   | `/dogs`                | ✓    | Create a dog (optionally with encounters)       |
+| PATCH  | `/dogs/:id`            | ✓    | Update dog details or sharing                   |
+| DELETE | `/dogs/:id`            | ✓    | Delete a dog                                    |
+| POST   | `/dogs/:id/encounters` | ✓    | Add an encounter to a dog                       |
 
 Authenticated routes need an `Authorization: Bearer <token>` header with a token from `POST /auth/google`.
-Dogs are private by default. Set `isPublic` to `true` when creating or updating a dog to include it in `/dogs/recent`; the feed exposes only the dog's name, breed, last-seen date, encounter count, and owner's first name.
+Create and update dogs with `breedIds`: one or two catalog ids, or `mixed-unknown` by itself. Dog responses include `breeds: [{ id, name }]`. Dogs are private by default. Set `isPublic` to `true` when creating or updating a dog to include it in `/dogs/recent`; the feed exposes only the dog's name, breeds, last-seen date, encounter count, and owner's first name.
 
 Errors return a consistent shape: `400` for invalid input (with field-level `issues`), malformed JSON, or invalid IDs; `401` for a missing, invalid, or expired token; `404` for missing dogs (including another user's dogs); `500` for anything unexpected.
 
@@ -112,6 +114,8 @@ Errors return a consistent shape: `400` for invalid input (with field-level `iss
 **Tokens are stored in the device's secure storage.** The app keeps the JWT in `expo-secure-store` (Android Keystore / iOS Keychain), not plain storage, and any `401` from the API signs the user out.
 
 **Encounters are embedded in the dog document.** Encounters are always read together with their dog and don't grow without bound, so embedding avoids a second collection and a join-like lookup. Adding one uses `$push`, which appends without rewriting the dog.
+
+**Breeds come from a fixed catalog.** Stable breed ids make collection totals consistent and prevent free-text variants such as "lab" and "Labrador" from being counted as different breeds.
 
 **Friendship levels are derived from encounter counts.** Dogs reach New Friend, Familiar Face, Acquaintance, Pal, Buddy, Good Buddy, Close Friend, Best Bud, Soulmate, and Family at 1, 2, 4, 7, 10, 15, 20, 35, 50, and 100 encounters; level and progress are computed, never stored.
 

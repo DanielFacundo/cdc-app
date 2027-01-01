@@ -19,7 +19,7 @@ describe("GET /me/stats", () => {
       .set("Authorization", user.authHeader)
       .send({
         name: "Biscuit",
-        breed: "  Golden Retriever ",
+        breedIds: ["golden-retriever", "great-pyrenees"],
         encounters: encounters(3),
       });
     await request(app)
@@ -27,7 +27,7 @@ describe("GET /me/stats", () => {
       .set("Authorization", user.authHeader)
       .send({
         name: "Mochi",
-        breed: "golden retriever",
+        breedIds: ["golden-retriever"],
         encounters: encounters(2),
       });
     await request(app)
@@ -35,7 +35,7 @@ describe("GET /me/stats", () => {
       .set("Authorization", user.authHeader)
       .send({
         name: "Pip",
-        breed: "   ",
+        breedIds: ["mixed-unknown"],
         encounters: encounters(1),
       });
     await request(app)
@@ -43,7 +43,7 @@ describe("GET /me/stats", () => {
       .set("Authorization", otherUser.authHeader)
       .send({
         name: "Other user's dog",
-        breed: "Different breed",
+        breedIds: ["labrador-retriever"],
         encounters: encounters(20),
       });
 
@@ -55,7 +55,7 @@ describe("GET /me/stats", () => {
     expect(response.body).toEqual({
       encounters: 6,
       dogs: 3,
-      breeds: 1,
+      breeds: 2,
       nextMilestone: { target: 10, remaining: 4 },
     });
   });
