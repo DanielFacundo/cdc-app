@@ -98,6 +98,9 @@ cdc-app/
 | GET    | `/dogs`                | ✓    | List your dogs                                  |
 | GET    | `/dogs/recent`         | ✓    | Paginated feed of recently seen public dogs     |
 | GET    | `/dogs/:id`            | ✓    | Get one of your dogs                            |
+| POST   | `/dogs/:id/photo/signature` | ✓ | Get signed Cloudinary upload fields             |
+| PUT    | `/dogs/:id/photo`      | ✓    | Save a verified Cloudinary photo                |
+| DELETE | `/dogs/:id/photo`      | ✓    | Remove a dog's photo                            |
 | POST   | `/dogs`                | ✓    | Create a dog (optionally with encounters)       |
 | PATCH  | `/dogs/:id`            | ✓    | Update dog details or sharing                   |
 | DELETE | `/dogs/:id`            | ✓    | Delete a dog                                    |
@@ -105,6 +108,7 @@ cdc-app/
 
 Authenticated routes need an `Authorization: Bearer <token>` header with a token from `POST /auth/google`.
 Create and update dogs with `breedIds`: one or two catalog ids, or `mixed-unknown` by itself. Dog responses include `breeds: [{ id, name }]`. Dogs are private by default. Set `isPublic` to `true` when creating or updating a dog to include it in `/dogs/recent`; the feed exposes only the dog's name, breeds, last-seen date, encounter count, and owner's first name.
+Dog photos upload directly from the app to Cloudinary with a short-lived signature from the API. Image bytes never pass through the API, and the Cloudinary API secret remains server-side.
 
 Errors return a consistent shape: `400` for invalid input (with field-level `issues`), malformed JSON, or invalid IDs; `401` for a missing, invalid, or expired token; `404` for missing dogs (including another user's dogs); `500` for anything unexpected.
 
@@ -167,6 +171,9 @@ PORT=3000
 GOOGLE_CLIENT_IDS=<web-client-id>.apps.googleusercontent.com
 JWT_SECRET=<random secret>
 JWT_EXPIRES_IN=7d
+CLOUDINARY_CLOUD_NAME=<cloud name>
+CLOUDINARY_API_KEY=<api key>
+CLOUDINARY_API_SECRET=<api secret>
 ```
 
 `GOOGLE_CLIENT_IDS` is a comma-separated list of OAuth client IDs whose ID tokens the API accepts. Generate a `JWT_SECRET` with:
@@ -174,6 +181,8 @@ JWT_EXPIRES_IN=7d
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
+
+Get the Cloudinary cloud name, API key, and API secret from the Cloudinary Console. Keep the API secret in `api/.env`; never put it in the mobile app.
 
 ```bash
 npm run dev
@@ -236,7 +245,8 @@ The API test suite covers every route's success path plus its 400 and 404 cases,
 - [x] User accounts and authentication (Google Sign-In)
 - [x] Community feed with a per-dog "Share publicly" toggle
 - [ ] Deploy the API so the app works without a local server
-- [ ] Dog photos (cloud storage with presigned uploads)
+- [x] API support for dog photos with Cloudinary signed uploads
+- [ ] App photo picker, upload flow, and photo display
 
 ## License
 

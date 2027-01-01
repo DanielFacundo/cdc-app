@@ -6,6 +6,13 @@ import { getFriendship } from "../domain/friendship";
 import { getUserId, requireAuth } from "../middleware/requireAuth";
 import Dog from "../models/Dog";
 import User from "../models/User";
+import {
+  assertPhotoUploadsConfigured,
+  createPhotoUploadSignature,
+  deleteCloudinaryPhoto,
+  getPhotoUrls,
+  verifyPhotoUpload,
+} from "../services/cloudinary";
 
 type DogParams = { id: string };
 type RouteParams = Record<string, string>;
@@ -20,6 +27,10 @@ type RecentDogRow = {
   lastSeenAt: Date;
   encounterCount: number;
   owner: mongoose.Types.ObjectId;
+  photoAsset?: {
+    publicId: string;
+    version: number;
+  };
 };
 
 const encounterSchema = z.object({
@@ -82,6 +93,12 @@ const updateDogSchema = z
   .refine((value) => Object.keys(value).length > 0, {
     message: "At least one field must be provided.",
   });
+
+const photoUploadSchema = z.object({
+  publicId: z.string().trim().min(1),
+  version: z.number().int().positive(),
+  signature: z.string().trim().min(1),
+});
 
 const router = Router();
 
@@ -171,6 +188,14 @@ function isValidDogId(id: string, response: Response) {
   return true;
 }
 
+async function cleanupCloudinaryPhoto(publicId: string) {
+  try {
+    await deleteCloudinaryPhoto(publicId);
+  } catch {
+    console.error("Cloudinary photo cleanup failed.");
+  }
+}
+
 router.get(
   "/",
   async (request: Request<RouteParams>, response) => {
@@ -203,6 +228,7 @@ router.get(
           breedIds: 1,
           lastSeenAt: 1,
           owner: 1,
+          photoAsset: 1,
           encounterCount: {
             $size: { $ifNull: ["$encounters", []] },
           },
@@ -220,7 +246,7 @@ router.get(
     const ownerNames = new Map(
       owners.map((owner) => [String(owner._id), getFirstName(owner.name)]),
     );
-    const items = page.map(({ owner, breedIds, ...dog }) => {
+    const items = page.map(({ owner, breedIds, photoAsset, ...dog }) => {
       const { encounterCount } = dog;
       const breeds = (breedIds ?? []).flatMap((id) => {
         const breed = getBreed(id);
@@ -229,6 +255,9 @@ router.get(
       return {
         ...dog,
         breeds,
+        photo: photoAsset
+          ? getPhotoUrls(photoAsset.publicId, photoAsset.version)
+          : null,
         friendship: getFriendship(encounterCount),
         owner: { firstName: ownerNames.get(String(owner)) ?? "Someone" },
       };
@@ -315,6 +344,99 @@ router.patch(
   },
 );
 
+router.post(
+  "/:id/photo/signature",
+  async (request: Request<DogParams>, response) => {
+    const userId = getUserId(request);
+    if (!isValidDogId(request.params.id, response)) {
+      return;
+    }
+
+    const dog = await Dog.findOne({
+      _id: request.params.id,
+      owner: userId,
+    }).select({ _id: 1 });
+    if (!dog) {
+      response.status(404).json({ error: "Dog not found." });
+      return;
+    }
+
+    response.json(createPhotoUploadSignature(String(dog._id)));
+  },
+);
+
+router.put(
+  "/:id/photo",
+  async (request: Request<DogParams, unknown, unknown>, response) => {
+    const userId = getUserId(request);
+    if (!isValidDogId(request.params.id, response)) {
+      return;
+    }
+
+    const dog = await Dog.findOne({
+      _id: request.params.id,
+      owner: userId,
+    });
+    if (!dog) {
+      response.status(404).json({ error: "Dog not found." });
+      return;
+    }
+
+    assertPhotoUploadsConfigured();
+    const photo = photoUploadSchema.parse(request.body);
+    if (!verifyPhotoUpload(String(dog._id), photo)) {
+      response.status(400).json({ error: "Invalid photo upload signature." });
+      return;
+    }
+
+    const previousPhoto = dog.photoAsset;
+    dog.photoAsset = {
+      publicId: photo.publicId,
+      version: photo.version,
+    };
+    await dog.save();
+
+    if (
+      previousPhoto &&
+      previousPhoto.publicId !== photo.publicId
+    ) {
+      await cleanupCloudinaryPhoto(previousPhoto.publicId);
+    }
+
+    response.json(dog);
+  },
+);
+
+router.delete(
+  "/:id/photo",
+  async (request: Request<DogParams>, response) => {
+    const userId = getUserId(request);
+    if (!isValidDogId(request.params.id, response)) {
+      return;
+    }
+
+    const dog = await Dog.findOne({
+      _id: request.params.id,
+      owner: userId,
+    });
+    if (!dog) {
+      response.status(404).json({ error: "Dog not found." });
+      return;
+    }
+
+    assertPhotoUploadsConfigured();
+    const previousPhoto = dog.photoAsset;
+    dog.photoAsset = undefined;
+    await dog.save();
+
+    if (previousPhoto) {
+      await cleanupCloudinaryPhoto(previousPhoto.publicId);
+    }
+
+    response.json(dog);
+  },
+);
+
 router.delete(
   "/:id",
   async (request: Request<DogParams>, response) => {
@@ -330,6 +452,9 @@ router.delete(
     if (!dog) {
       response.status(404).json({ error: "Dog not found." });
       return;
+    }
+    if (dog.photoAsset) {
+      await cleanupCloudinaryPhoto(dog.photoAsset.publicId);
     }
     response.status(204).end();
   },
