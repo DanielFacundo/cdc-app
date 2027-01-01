@@ -12,10 +12,10 @@ import {
 } from "react-native";
 import { useColorScheme } from "nativewind";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useDogs } from "../context/DogsContext";
-import { useAuth } from "../context/AuthContext";
-import type { Dog, Encounter } from "../types/dog";
-import { formatBreeds } from "../utils/breeds";
+import { useDogs } from "../../context/DogsContext";
+import { useAuth } from "../../context/AuthContext";
+import type { Dog, Encounter } from "../../types/dog";
+import { formatBreeds } from "../../utils/breeds";
 
 function formatCount(count: number, singular: string, plural: string) {
   return `${count} ${count === 1 ? singular : plural}`;
@@ -67,7 +67,10 @@ export default function Index() {
     : 0;
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView
+      edges={["top", "left", "right"]}
+      className="flex-1 bg-background"
+    >
       <FlatList
         className="flex-1"
         data={sortedDogs}
@@ -203,24 +206,6 @@ export default function Index() {
                 </Text>
               </View>
               <View className="flex-row flex-wrap items-center gap-2">
-                <Link href="/recent" asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-full px-3"
-                  >
-                    <Text>Community</Text>
-                  </Button>
-                </Link>
-                <Link href="/collection" asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-full px-3"
-                  >
-                    <Text>Breeds</Text>
-                  </Button>
-                </Link>
                 <Link href="/dog/new" asChild>
                   <Button size="sm" className="rounded-full px-4">
                     <Text>Add dog</Text>

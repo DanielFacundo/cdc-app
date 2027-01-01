@@ -18,6 +18,7 @@ Built with **React Native (Expo)** on the front end and a **TypeScript + Express
 - A total dog-encounter counter with progress toward the next milestone
 - Friendship levels and progress for each dog, based on encounter counts
 - Your dogs are sorted by most recently seen
+- Bottom tabs for Dogs, Breeds, and Community; dog creation and detail screens open outside the tabs
 - Per-dog "Share publicly" setting, off by default; sharing exposes only the dog's name, breed, and last-seen date
 - Community screen with dogs others have shared, newest first, with pull to refresh and load more
 - Breed picker with optional breed selection and a collection tracking breeds discovered
@@ -60,11 +61,14 @@ flowchart LR
 ```
 
 The app and API live in one repo but are separate projects. They only talk over HTTP, so no server code or database credentials end up in the mobile bundle.
+Expo Router protects the sign-in and signed-in routes in the root stack. Signed-in users land on the Dogs tab; Breeds and Community are sibling tabs, while dog creation and detail screens are pushed above the tabs.
 
 ```
 cdc-app/
 ├── src/
-│   ├── app/              # Screens (Expo Router file-based routes), incl. sign-in and Community
+│   ├── app/              # Expo Router routes, including protected sign-in and dog screens
+│   │   ├── (tabs)/       # Signed-in Dogs, Breeds, and Community bottom tabs
+│   │   └── dog/          # Dog creation and detail screens outside the tab bar
 │   ├── components/ui/    # Reusables components (Button, Card, Input, Text)
 │   ├── context/          # AuthContext (session) and DogsContext (app state + API calls)
 │   ├── lib/              # API client, token storage, theme, utils

@@ -19,13 +19,14 @@ function AppStack() {
           </View>
         ) : (
           <Stack>
-            <Stack.Protected guard={status === "signedOut"} redirectTo="index">
+            <Stack.Protected
+              guard={status === "signedOut"}
+              redirectTo="(tabs)"
+            >
               <Stack.Screen name="sign-in" options={{ headerShown: false }} />
             </Stack.Protected>
             <Stack.Protected guard={status === "signedIn"} redirectTo="sign-in">
-              <Stack.Screen name="index" options={{ headerShown: false }} />
-              <Stack.Screen name="recent" options={{ headerShown: false }} />
-              <Stack.Screen name="collection" options={{ headerShown: false }} />
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="dog/new" options={{ headerShown: false }} />
               <Stack.Screen name="dog/[id]" options={{ headerShown: false }} />
             </Stack.Protected>
