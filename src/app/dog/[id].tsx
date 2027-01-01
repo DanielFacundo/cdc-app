@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
-import { Link, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -188,11 +188,15 @@ export default function DogDetailsScreen() {
         keyExtractor={(encounter) => encounter._id}
         ListHeaderComponent={
           <View className="gap-6 pb-6">
-            <Link href="/" asChild>
-              <Button variant="ghost" className="self-start px-2">
-                <Text>Back to dogs</Text>
-              </Button>
-            </Link>
+            <Button
+              variant="ghost"
+              className="self-start px-2"
+              onPress={() =>
+                router.canGoBack() ? router.back() : router.replace("/")
+              }
+            >
+              <Text>Back</Text>
+            </Button>
 
             <Card className="gap-3 rounded-3xl border-border bg-card p-5 shadow-none">
               <CardTitle className="text-2xl">{dog.name}</CardTitle>

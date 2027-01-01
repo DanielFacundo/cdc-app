@@ -3,13 +3,13 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { getRecentDogs } from "@/lib/api";
 import { THEME } from "@/lib/theme";
-import { Link } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, View } from "react-native";
 import { useColorScheme } from "nativewind";
 import { SafeAreaView } from "react-native-safe-area-context";
-import type { RecentDog } from "../types/dog";
-import { formatBreeds } from "../utils/breeds";
+import type { RecentDog } from "../../types/dog";
+import { formatBreeds } from "../../utils/breeds";
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error
@@ -62,6 +62,8 @@ export default function RecentDogsScreen() {
   const [error, setError] = useState<string | null>(null);
   const requestInFlight = useRef(false);
   const loadMorePaused = useRef(false);
+  const requestId = useRef(0);
+  const focused = useRef(false);
 
   const loadFirstPage = useCallback(async (refresh = false) => {
     if (requestInFlight.current) {
@@ -69,6 +71,7 @@ export default function RecentDogsScreen() {
     }
 
     requestInFlight.current = true;
+    const currentRequestId = ++requestId.current;
     loadMorePaused.current = false;
     if (refresh) {
       setRefreshing(true);
@@ -79,14 +82,20 @@ export default function RecentDogsScreen() {
 
     try {
       const page = await getRecentDogs();
-      setItems(page.items);
-      setNextCursor(page.nextCursor);
+      if (focused.current && requestId.current === currentRequestId) {
+        setItems(page.items);
+        setNextCursor(page.nextCursor);
+      }
     } catch (loadError) {
-      setError(getErrorMessage(loadError));
+      if (focused.current && requestId.current === currentRequestId) {
+        setError(getErrorMessage(loadError));
+      }
     } finally {
-      requestInFlight.current = false;
-      setLoading(false);
-      setRefreshing(false);
+      if (focused.current && requestId.current === currentRequestId) {
+        requestInFlight.current = false;
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
 
@@ -97,10 +106,12 @@ export default function RecentDogsScreen() {
     }
 
     requestInFlight.current = true;
+    const currentRequestId = ++requestId.current;
     setLoadingMore(true);
     setError(null);
     try {
       const page = await getRecentDogs(cursor);
+      if (focused.current && requestId.current === currentRequestId) {
       setItems((currentItems) => {
         const existingIds = new Set(currentItems.map((item) => item._id));
         return [
@@ -109,43 +120,33 @@ export default function RecentDogsScreen() {
         ];
       });
       setNextCursor(page.nextCursor);
+      }
     } catch (loadError) {
+      if (focused.current && requestId.current === currentRequestId) {
       loadMorePaused.current = true;
       setError(getErrorMessage(loadError));
+      }
     } finally {
+      if (focused.current && requestId.current === currentRequestId) {
       requestInFlight.current = false;
       setLoadingMore(false);
+      }
     }
   }, [nextCursor]);
 
-  useEffect(() => {
-    let active = true;
-    requestInFlight.current = true;
-    getRecentDogs()
-      .then((page) => {
-        if (active) {
-          setItems(page.items);
-          setNextCursor(page.nextCursor);
-          setError(null);
-        }
-      })
-      .catch((loadError: unknown) => {
-        if (active) {
-          setError(getErrorMessage(loadError));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          requestInFlight.current = false;
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      setRefreshing(false);
+      setLoadingMore(false);
+      void loadFirstPage();
+      return () => {
+      focused.current = false;
+      requestId.current += 1;
       requestInFlight.current = false;
-    };
-  }, []);
+      };
+    }, [loadFirstPage]),
+  );
 
   const emptyComponent = loading || refreshing ? (
     <View className="items-center gap-3 py-12">
@@ -179,7 +180,10 @@ export default function RecentDogsScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView
+      edges={["top", "left", "right"]}
+      className="flex-1 bg-background"
+    >
       <FlatList
         className="flex-1"
         data={items}
@@ -191,11 +195,6 @@ export default function RecentDogsScreen() {
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
           <View className="gap-5 pb-6">
-            <Link href="/" asChild>
-              <Button variant="ghost" className="self-start px-2">
-                <Text>Back to dogs</Text>
-              </Button>
-            </Link>
             <View className="gap-1">
               <Text variant="h3">Community</Text>
               <Text variant="muted">Dogs others have shared.</Text>

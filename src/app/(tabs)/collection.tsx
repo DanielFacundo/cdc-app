@@ -3,7 +3,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
 import { getCollection } from "@/lib/api";
 import { THEME } from "@/lib/theme";
-import { Link, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { useColorScheme } from "nativewind";
 import { SafeAreaView } from "react-native-safe-area-context";
-import type { BreedCollection, CollectionItem } from "../types/breed";
+import type { BreedCollection, CollectionItem } from "../../types/breed";
 
 type CollectionSection = {
   group: string;
@@ -151,7 +151,10 @@ export default function BreedCollectionScreen() {
       : 0;
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView
+      edges={["top", "left", "right"]}
+      className="flex-1 bg-background"
+    >
       <SectionList<CollectionItem[]>
         className="flex-1"
         contentContainerClassName="grow bg-background px-5 pb-10 pt-6"
@@ -161,11 +164,6 @@ export default function BreedCollectionScreen() {
         onRefresh={() => void loadCollection(true)}
         ListHeaderComponent={
           <View className="gap-5 pb-6">
-            <Link href="/" asChild>
-              <Button variant="ghost" className="self-start px-2">
-                <Text>Back to dogs</Text>
-              </Button>
-            </Link>
             <View className="gap-3">
               <View className="gap-1">
                 <Text variant="h3">Breed collection</Text>
