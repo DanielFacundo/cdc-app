@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../../context/DogsContext";
 import type { NewEncounter } from "../../lib/api";
 import type { Encounter } from "../../types/dog";
+import { formatBreeds } from "../../utils/breeds";
 import {
   getLocalDateInputValue,
   parseEncounterDate,
@@ -196,7 +197,7 @@ export default function DogDetailsScreen() {
             <Card className="gap-3 rounded-3xl border-border bg-card p-5 shadow-none">
               <CardTitle className="text-2xl">{dog.name}</CardTitle>
               <CardDescription>
-                {dog.breed ?? "Breed not specified"}
+                {formatBreeds(dog.breeds)}
               </CardDescription>
               {dog.notes ? (
                 <Text className="text-sm leading-6 text-muted-foreground">

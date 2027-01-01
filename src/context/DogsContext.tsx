@@ -243,7 +243,7 @@ export function DogsProvider({ children }: PropsWithChildren) {
       () => updateDogRequest(dogId, updates),
       (currentDogs, updatedDog) =>
         currentDogs.map((dog) => (dog._id === dogId ? updatedDog : dog)),
-      updates.encounters !== undefined || updates.breed !== undefined,
+      updates.encounters !== undefined || updates.breedIds !== undefined,
     );
   };
 

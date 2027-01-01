@@ -9,6 +9,7 @@ import { ActivityIndicator, FlatList, View } from "react-native";
 import { useColorScheme } from "nativewind";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { RecentDog } from "../types/dog";
+import { formatBreeds } from "../utils/breeds";
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error
@@ -228,8 +229,8 @@ export default function RecentDogsScreen() {
             <View className="flex-row items-start justify-between gap-4">
               <View className="flex-1 gap-1">
                 <CardTitle className="text-lg">{item.name}</CardTitle>
-                {item.breed ? (
-                  <Text variant="muted">{item.breed}</Text>
+                {item.breeds.length > 0 ? (
+                  <Text variant="muted">{formatBreeds(item.breeds)}</Text>
                 ) : null}
               </View>
               <View className="rounded-full bg-accent px-3 py-1">

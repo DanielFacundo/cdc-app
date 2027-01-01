@@ -4,6 +4,7 @@ import type {
   RecentDogsPage,
   UserStats,
 } from "../types/dog";
+import type { BreedCatalog, BreedCollection } from "../types/breed";
 import type { User } from "../types/user";
 import { getStoredToken } from "./authStorage";
 
@@ -17,6 +18,8 @@ export type GoogleSignInResponse = {
 export type CreateDogInput = Omit<
   Dog,
   | "_id"
+  | "breedIds"
+  | "breeds"
   | "createdAt"
   | "updatedAt"
   | "encounters"
@@ -25,12 +28,13 @@ export type CreateDogInput = Omit<
   | "isPublic"
   | "lastSeenAt"
 > & {
+  breedIds?: string[];
   isPublic?: boolean;
   encounters?: NewEncounter[];
 };
 
 export type UpdateDogInput = Partial<
-  Pick<Dog, "name" | "breed" | "notes" | "isPublic">
+  Pick<Dog, "name" | "breedIds" | "notes" | "isPublic">
 > & {
   encounters?: NewEncounter[];
 };
@@ -164,6 +168,14 @@ export function getDogs() {
 
 export function getStats() {
   return requestJson<UserStats>("/me/stats");
+}
+
+export function getBreeds() {
+  return requestJson<BreedCatalog>("/breeds");
+}
+
+export function getCollection() {
+  return requestJson<BreedCollection>("/me/collection");
 }
 
 export function getRecentDogs(before?: string, limit = 20) {

@@ -17,7 +17,8 @@ export interface Friendship {
 export interface Dog {
   _id: string;
   name: string;
-  breed?: string;
+  breedIds: string[];
+  breeds: { id: string; name: string }[];
   notes?: string;
   encounterCount: number;
   friendship: Friendship;
@@ -28,7 +29,7 @@ export interface Dog {
   updatedAt: string;
 }
 
-export type RecentDog = Pick<Dog, "_id" | "name" | "breed" | "lastSeenAt"> & {
+export type RecentDog = Pick<Dog, "_id" | "name" | "lastSeenAt" | "breeds"> & {
   encounterCount: number;
   owner: { firstName: string };
 };
