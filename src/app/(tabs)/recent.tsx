@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { DogAvatar } from "@/components/DogAvatar";
 import { Text } from "@/components/ui/text";
 import { getRecentDogs } from "@/lib/api";
 import { THEME } from "@/lib/theme";
@@ -225,25 +226,35 @@ export default function RecentDogsScreen() {
         ItemSeparatorComponent={() => <View className="h-3" />}
         renderItem={({ item }) => (
           <Card className="gap-3 rounded-3xl border-border bg-card p-5 shadow-none">
-            <View className="flex-row items-start justify-between gap-4">
-              <View className="flex-1 gap-1">
-                <CardTitle className="text-lg">{item.name}</CardTitle>
-                {item.breeds.length > 0 ? (
-                  <Text variant="muted">{formatBreeds(item.breeds)}</Text>
-                ) : null}
+            <View className="flex-row items-start gap-3">
+              <DogAvatar
+                accessibilityLabel={`Photo of ${item.name}`}
+                name={item.name}
+                photo={item.photo}
+                size={48}
+              />
+              <View className="min-w-0 flex-1 gap-3">
+                <View className="flex-row items-start justify-between gap-4">
+                  <View className="min-w-0 flex-1 gap-1">
+                    <CardTitle className="text-lg">{item.name}</CardTitle>
+                    {item.breeds.length > 0 ? (
+                      <Text variant="muted">{formatBreeds(item.breeds)}</Text>
+                    ) : null}
+                  </View>
+                  <View className="shrink-0 rounded-full bg-accent px-3 py-1">
+                    <Text className="text-xs font-medium text-accent-foreground">
+                      {item.encounterCount} encounter
+                      {item.encounterCount === 1 ? "" : "s"}
+                    </Text>
+                  </View>
+                </View>
+                <View className="flex-row items-center justify-between gap-3">
+                  <Text variant="muted">Seen by {item.owner.firstName}</Text>
+                  <Text variant="muted" className="text-right text-xs">
+                    {formatLastSeen(item.lastSeenAt)}
+                  </Text>
+                </View>
               </View>
-              <View className="rounded-full bg-accent px-3 py-1">
-                <Text className="text-xs font-medium text-accent-foreground">
-                  {item.encounterCount} encounter
-                  {item.encounterCount === 1 ? "" : "s"}
-                </Text>
-              </View>
-            </View>
-            <View className="flex-row items-center justify-between gap-3">
-              <Text variant="muted">Seen by {item.owner.firstName}</Text>
-              <Text variant="muted" className="text-right text-xs">
-                {formatLastSeen(item.lastSeenAt)}
-              </Text>
             </View>
           </Card>
         )}
