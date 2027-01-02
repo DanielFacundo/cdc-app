@@ -21,6 +21,7 @@ Built with **React Native (Expo)** on the front end and a **TypeScript + Express
 - Bottom tabs for Dogs, Breeds, and Community; dog creation and detail screens open outside the tabs
 - Per-dog "Share publicly" setting, off by default; sharing exposes only the dog's name, breed, and last-seen date
 - Community screen with dogs others have shared, newest first, with pull to refresh and load more
+- Optional dog photos uploaded directly to Cloudinary and shown in the journal and Community feed when sharing is enabled
 - Breed picker with optional breed selection and a collection tracking breeds discovered
 - Log dogs with name, breed, and notes
 - Record encounters (date, location, notes) and see each dog's history
@@ -42,10 +43,10 @@ Built with **React Native (Expo)** on the front end and a **TypeScript + Express
 
 | Layer      | Tools                                                                          |
 | ---------- | ------------------------------------------------------------------------------ |
-| Mobile app | React Native, Expo (SDK 58), Expo Router, TypeScript                           |
+| Mobile app | React Native, Expo (SDK 58), Expo Router, Expo Image, Image Picker, Image Manipulator, expo-file-system, TypeScript |
 | UI         | NativeWind (Tailwind CSS), React Native Reusables (shadcn/ui for React Native) |
 | Auth       | Google Sign-In, JWT (jsonwebtoken), google-auth-library, expo-secure-store     |
-| API        | Node.js 24, Express 5, TypeScript, zod                                         |
+| API        | Node.js 24, Express 5, TypeScript, zod, Cloudinary signed uploads              |
 | Database   | MongoDB Atlas, Mongoose                                                        |
 | Testing    | Vitest, Supertest, mongodb-memory-server                                       |
 | CI / build | GitHub Actions (typecheck, lint, test, build on every PR), EAS Build           |
@@ -246,7 +247,7 @@ The API test suite covers every route's success path plus its 400 and 404 cases,
 - [x] Community feed with a per-dog "Share publicly" toggle
 - [ ] Deploy the API so the app works without a local server
 - [x] API support for dog photos with Cloudinary signed uploads
-- [ ] App photo picker, upload flow, and photo display
+- [x] App photo picker, upload flow, and photo display
 
 ## License
 

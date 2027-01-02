@@ -14,6 +14,11 @@ export interface Friendship {
   progress: number;
 }
 
+export interface DogPhoto {
+  thumbnailUrl: string;
+  url: string;
+}
+
 export interface Dog {
   _id: string;
   name: string;
@@ -25,6 +30,7 @@ export interface Dog {
   isPublic: boolean;
   lastSeenAt: string;
   encounters: Encounter[];
+  photo: DogPhoto | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -32,6 +38,7 @@ export interface Dog {
 export type RecentDog = Pick<Dog, "_id" | "name" | "lastSeenAt" | "breeds"> & {
   encounterCount: number;
   owner: { firstName: string };
+  photo: DogPhoto | null;
 };
 
 export type RecentDogsPage = {

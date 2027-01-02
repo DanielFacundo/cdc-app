@@ -15,6 +15,17 @@ export type GoogleSignInResponse = {
   user: User;
 };
 
+export type DogPhotoUpload = {
+  publicId: string;
+  version: number;
+  signature: string;
+};
+
+export type DogPhotoSignature = {
+  uploadUrl: string;
+  fields: Record<string, string | number>;
+};
+
 export type CreateDogInput = Omit<
   Dog,
   | "_id"
@@ -27,6 +38,7 @@ export type CreateDogInput = Omit<
   | "friendship"
   | "isPublic"
   | "lastSeenAt"
+  | "photo"
 > & {
   breedIds?: string[];
   isPublic?: boolean;
@@ -206,6 +218,28 @@ export function createDog(dog: CreateDogInput) {
 
 export function updateDog(id: string, updates: UpdateDogInput) {
   return requestJson<Dog>(`/dogs/${encodeURIComponent(id)}`, "PATCH", updates);
+}
+
+export function getDogPhotoSignature(dogId: string) {
+  return requestJson<DogPhotoSignature>(
+    `/dogs/${encodeURIComponent(dogId)}/photo/signature`,
+    "POST",
+  );
+}
+
+export function setDogPhoto(dogId: string, photo: DogPhotoUpload) {
+  return requestJson<Dog>(
+    `/dogs/${encodeURIComponent(dogId)}/photo`,
+    "PUT",
+    photo,
+  );
+}
+
+export function removeDogPhoto(dogId: string) {
+  return requestJson<Dog>(
+    `/dogs/${encodeURIComponent(dogId)}/photo`,
+    "DELETE",
+  );
 }
 
 export async function deleteDog(id: string) {

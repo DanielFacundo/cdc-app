@@ -6,24 +6,52 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DogAvatar } from "@/components/DogAvatar";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { FlatList, Switch, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Platform,
+  Switch,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDogs } from "../../context/DogsContext";
 import type { NewEncounter } from "../../lib/api";
+import { THEME } from "../../lib/theme";
+import {
+  pickDogPhoto,
+  uploadDogPhoto,
+  type DogPhotoSource,
+} from "../../lib/photos";
 import type { Encounter } from "../../types/dog";
 import { formatBreeds } from "../../utils/breeds";
 import {
   getLocalDateInputValue,
   parseEncounterDate,
 } from "../../utils/dogForm";
+import { useColorScheme } from "nativewind";
 
 export default function DogDetailsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { dogs, addEncounter, updateDog, stats, refreshStats } = useDogs();
+  const { id, photoUploadFailed } = useLocalSearchParams<{
+    id: string;
+    photoUploadFailed?: string;
+  }>();
+  const {
+    dogs,
+    addEncounter,
+    updateDog,
+    setDogPhoto,
+    removeDogPhoto,
+    stats,
+    refreshStats,
+  } = useDogs();
+  const { colorScheme } = useColorScheme();
+  const theme = THEME[colorScheme === "dark" ? "dark" : "light"];
   const dog = dogs.find((item) => item._id === id);
   const [encounterDate, setEncounterDate] = useState(() =>
     getLocalDateInputValue(new Date()),
@@ -39,6 +67,15 @@ export default function DogDetailsScreen() {
   const [sharingError, setSharingError] = useState<string>();
   const [savingSharing, setSavingSharing] = useState(false);
   const [feedback, setFeedback] = useState<string[] | null>(null);
+  const [photoError, setPhotoError] = useState<string | undefined>(() =>
+    photoUploadFailed === "true"
+      ? "The dog was saved, but its photo wasn't uploaded. You can try adding it again here."
+      : undefined,
+  );
+  const [photoAction, setPhotoAction] = useState<
+    "choosing" | "uploading" | "removing" | null
+  >(null);
+  const [showPhotoSources, setShowPhotoSources] = useState(false);
   const feedbackTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isPublic =
     dog && sharingOverride?.dogId === dog._id
@@ -89,6 +126,75 @@ export default function DogDetailsScreen() {
     }
   };
 
+  const handlePickPhoto = async (source: DogPhotoSource) => {
+    if (!dog || photoAction) {
+      return;
+    }
+
+    setShowPhotoSources(false);
+    setPhotoError(undefined);
+    setPhotoAction("choosing");
+    try {
+      const selectedUri = await pickDogPhoto(source);
+      if (!selectedUri) {
+        return;
+      }
+
+      setPhotoAction("uploading");
+      const uploadedPhoto = await uploadDogPhoto(dog._id, selectedUri);
+      await setDogPhoto(dog._id, uploadedPhoto);
+    } catch (photoUploadError) {
+      setPhotoError(
+        photoUploadError instanceof Error
+          ? photoUploadError.message
+          : "Unable to upload this photo.",
+      );
+    } finally {
+      setPhotoAction(null);
+    }
+  };
+
+  const handleRemovePhoto = async () => {
+    if (!dog || photoAction) {
+      return;
+    }
+
+    setPhotoError(undefined);
+    setPhotoAction("removing");
+    try {
+      await removeDogPhoto(dog._id);
+    } catch (photoRemovalError) {
+      setPhotoError(
+        photoRemovalError instanceof Error
+          ? photoRemovalError.message
+          : "Unable to remove this photo.",
+      );
+    } finally {
+      setPhotoAction(null);
+    }
+  };
+
+  const confirmPhotoRemoval = () => {
+    if (Platform.OS === "web") {
+      if (
+        typeof globalThis.confirm === "function" &&
+        globalThis.confirm(`Remove ${dog?.name ?? "this dog's"} photo?`)
+      ) {
+        void handleRemovePhoto();
+      }
+      return;
+    }
+
+    Alert.alert("Remove photo?", "This will remove the photo from this dog.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => void handleRemovePhoto(),
+      },
+    ]);
+  };
+
   if (!dog) {
     return (
       <SafeAreaView className="flex-1 bg-background p-6">
@@ -131,10 +237,7 @@ export default function DogDetailsScreen() {
       const statsBeforeEncounter = stats ?? (await refreshStats());
       const updatedDog = await addEncounter(dog._id, encounter);
       const messages: string[] = [];
-      if (
-        updatedDog &&
-        updatedDog.friendship.level > dog.friendship.level
-      ) {
+      if (updatedDog.friendship.level > dog.friendship.level) {
         messages.push(`${dog.name} is now your ${updatedDog.friendship.title}!`);
       }
       if (
@@ -198,6 +301,91 @@ export default function DogDetailsScreen() {
               <Text>Back</Text>
             </Button>
 
+            <Card className="items-center gap-4 rounded-3xl border-border bg-card p-5 shadow-none">
+              <DogAvatar
+                accessibilityLabel={`Photo of ${dog.name}`}
+                name={dog.name}
+                photo={dog.photo}
+                size={160}
+                useFullSizePhoto
+              />
+              <View className="flex-row items-center justify-center gap-2">
+                <Button
+                  accessibilityLabel={
+                    dog.photo
+                      ? `Change photo of ${dog.name}`
+                      : `Add photo of ${dog.name}`
+                  }
+                  accessibilityState={{
+                    busy: photoAction !== null,
+                    disabled: photoAction !== null,
+                  }}
+                  disabled={photoAction !== null}
+                  onPress={() => setShowPhotoSources((visible) => !visible)}
+                  variant="outline"
+                  className="rounded-full"
+                >
+                  <Text>{dog.photo ? "Change" : "Add photo"}</Text>
+                </Button>
+                {dog.photo ? (
+                  <Button
+                    accessibilityLabel={`Remove photo of ${dog.name}`}
+                    disabled={photoAction !== null}
+                    onPress={confirmPhotoRemoval}
+                    variant="outline"
+                    className="rounded-full"
+                  >
+                    <Text>Remove</Text>
+                  </Button>
+                ) : null}
+              </View>
+              {showPhotoSources ? (
+                <View className="w-full gap-2">
+                  <Button
+                    accessibilityLabel={`Choose a photo of ${dog.name} from your library`}
+                    onPress={() => void handlePickPhoto("library")}
+                    variant="outline"
+                  >
+                    <Text>Choose from library</Text>
+                  </Button>
+                  <Button
+                    accessibilityLabel={`Take a photo of ${dog.name}`}
+                    onPress={() => void handlePickPhoto("camera")}
+                    variant="outline"
+                  >
+                    <Text>Take a photo</Text>
+                  </Button>
+                  <Button
+                    onPress={() => setShowPhotoSources(false)}
+                    variant="ghost"
+                  >
+                    <Text>Cancel</Text>
+                  </Button>
+                </View>
+              ) : null}
+              {photoAction === "uploading" || photoAction === "removing" ? (
+                <View
+                  accessibilityLiveRegion="polite"
+                  className="flex-row items-center gap-2"
+                >
+                  <ActivityIndicator color={theme.link} />
+                  <Text variant="muted">
+                    {photoAction === "uploading"
+                      ? "Uploading photo..."
+                      : "Removing photo..."}
+                  </Text>
+                </View>
+              ) : null}
+              {photoError ? (
+                <Text
+                  accessibilityRole="alert"
+                  className="text-center text-sm text-destructive"
+                >
+                  {photoError}
+                </Text>
+              ) : null}
+            </Card>
+
             <Card className="gap-3 rounded-3xl border-border bg-card p-5 shadow-none">
               <CardTitle className="text-2xl">{dog.name}</CardTitle>
               <CardDescription>
@@ -215,7 +403,8 @@ export default function DogDetailsScreen() {
                   </Text>
                   <Text variant="muted" className="text-sm leading-5">
                     Shows this dog&apos;s name, breed and last-seen date on the
-                    Community page. Notes and locations stay private.
+                    Community page. Dog photos are also shown when sharing is
+                    on. Notes and locations stay private.
                   </Text>
                 </View>
                 <Switch
@@ -225,6 +414,11 @@ export default function DogDetailsScreen() {
                     disabled: savingSharing,
                   }}
                   disabled={savingSharing}
+                  ios_backgroundColor={theme.muted}
+                  thumbColor={
+                    isPublic ? theme.primaryForeground : theme.foreground
+                  }
+                  trackColor={{ false: theme.muted, true: theme.primary }}
                   value={isPublic}
                   onValueChange={(nextValue) =>
                     void handleSharingToggle(nextValue)
@@ -244,7 +438,7 @@ export default function DogDetailsScreen() {
                   </CardTitle>
                   <CardDescription>
                     Level {dog.friendship.level} · {dog.encounterCount}{" "}
-                    encounters
+                    {dog.encounterCount === 1 ? "encounter" : "encounters"}
                   </CardDescription>
                 </View>
               </View>

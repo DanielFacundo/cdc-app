@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { DogAvatar } from "@/components/DogAvatar";
 import { Text } from "@/components/ui/text";
 import { THEME } from "@/lib/theme";
 import { Link } from "expo-router";
@@ -255,11 +256,7 @@ export default function Index() {
           >
             <Pressable className="active:opacity-80" accessibilityRole="button">
               <Card className="flex-row items-start gap-3 rounded-3xl border-border bg-card p-4 shadow-none">
-                <View className="h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent">
-                  <Text className="text-xl font-semibold text-accent-foreground">
-                    {item.name.trim().charAt(0).toUpperCase()}
-                  </Text>
-                </View>
+                <DogAvatar name={item.name} photo={item.photo} size={40} />
                 <View className="min-w-0 flex-1 gap-2">
                   <View className="flex-row items-center justify-between gap-2">
                     <CardTitle

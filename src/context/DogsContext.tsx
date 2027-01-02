@@ -15,8 +15,11 @@ import {
   deleteDog as deleteDogRequest,
   getDogs,
   getStats,
+  removeDogPhoto as removeDogPhotoRequest,
+  setDogPhoto as setDogPhotoRequest,
   updateDog as updateDogRequest,
   type CreateDogInput,
+  type DogPhotoUpload,
   type NewEncounter,
   type UpdateDogInput,
 } from "../lib/api";
@@ -25,13 +28,15 @@ type DogsContextValue = {
   dogs: Dog[];
   loading: boolean;
   error: string | null;
-  addDog: (dog: CreateDogInput) => Promise<void>;
+  addDog: (dog: CreateDogInput) => Promise<Dog>;
   updateDog: (dogId: string, updates: UpdateDogInput) => Promise<void>;
   deleteDog: (dogId: string) => Promise<void>;
+  setDogPhoto: (dogId: string, photo: DogPhotoUpload) => Promise<void>;
+  removeDogPhoto: (dogId: string) => Promise<void>;
   addEncounter: (
     dogId: string,
     encounter: NewEncounter,
-  ) => Promise<Dog | undefined>;
+  ) => Promise<Dog>;
   stats: UserStats | null;
   statsLoading: boolean;
   statsError: string | null;
@@ -187,7 +192,7 @@ export function DogsProvider({ children }: PropsWithChildren) {
     request: () => Promise<T>,
     updateDogs: (currentDogs: Dog[], result: T) => Dog[],
     refreshStatsAfter = false,
-  ): Promise<T | undefined> => {
+  ): Promise<T> => {
     if (status !== "signedIn" || !userId) {
       throw new Error("You must be signed in to change dogs.");
     }
@@ -203,7 +208,7 @@ export function DogsProvider({ children }: PropsWithChildren) {
     try {
       const result = await request();
       if (authVersion.current !== currentAuthVersion) {
-        return undefined;
+        return result;
       }
       dataVersion.current += 1;
       setDogsState((currentState) => ({
@@ -230,13 +235,12 @@ export function DogsProvider({ children }: PropsWithChildren) {
     }
   };
 
-  const addDog = async (dog: CreateDogInput) => {
-    await runAction(
+  const addDog = (dog: CreateDogInput) =>
+    runAction(
       () => createDog(dog),
       (currentDogs, savedDog) => [...currentDogs, savedDog],
       true,
     );
-  };
 
   const updateDog = async (dogId: string, updates: UpdateDogInput) => {
     await runAction(
@@ -252,6 +256,22 @@ export function DogsProvider({ children }: PropsWithChildren) {
       () => deleteDogRequest(dogId),
       (currentDogs) => currentDogs.filter((dog) => dog._id !== dogId),
       true,
+    );
+  };
+
+  const setDogPhoto = async (dogId: string, photo: DogPhotoUpload) => {
+    await runAction(
+      () => setDogPhotoRequest(dogId, photo),
+      (currentDogs, updatedDog) =>
+        currentDogs.map((dog) => (dog._id === dogId ? updatedDog : dog)),
+    );
+  };
+
+  const removeDogPhoto = async (dogId: string) => {
+    await runAction(
+      () => removeDogPhotoRequest(dogId),
+      (currentDogs, updatedDog) =>
+        currentDogs.map((dog) => (dog._id === dogId ? updatedDog : dog)),
     );
   };
 
@@ -273,6 +293,8 @@ export function DogsProvider({ children }: PropsWithChildren) {
         addDog,
         updateDog,
         deleteDog,
+        setDogPhoto,
+        removeDogPhoto,
         addEncounter,
         stats,
         statsLoading,
